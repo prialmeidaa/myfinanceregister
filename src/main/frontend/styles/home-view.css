@@ -1,0 +1,63 @@
+.home-view {
+  gap: var(--vaadin-gap-l);
+}
+
+.home-month-summary,
+.home-balance-grid,
+.home-section-title {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 56rem;
+}
+
+.home-month-values {
+  align-items: stretch;
+  gap: var(--vaadin-gap-l);
+}
+
+.home-summary-item {
+  flex: 1 1 14rem;
+  align-items: stretch;
+  gap: var(--vaadin-gap-xs);
+  padding-block: var(--vaadin-gap-s);
+}
+
+.home-summary-label {
+  color: var(--vaadin-text-color-secondary);
+  font-size: var(--aura-font-size-s);
+  text-align: end;
+}
+
+.home-summary-amount {
+  display: block;
+  color: var(--aura-green-text);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--aura-font-weight-semibold);
+  text-align: end;
+}
+
+.home-month-expenses .home-summary-amount,
+vaadin-grid::part(home-balance-negative) {
+  color: var(--aura-red-text);
+}
+
+vaadin-grid::part(home-balance-positive) {
+  color: var(--aura-green-text);
+}
+
+vaadin-grid::part(home-balance-neutral) {
+  color: var(--vaadin-text-color-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .home-month-values {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .home-summary-item + .home-summary-item {
+    border-top: 1px solid var(--vaadin-border-color-secondary);
+  }
+}

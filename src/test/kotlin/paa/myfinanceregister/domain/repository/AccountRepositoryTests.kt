@@ -14,10 +14,11 @@ class AccountRepositoryTests @Autowired constructor(
 ) {
     @Test
     fun persistsAccountsAndOrdersThemByDescriptionIncludingInactiveAccounts() {
-        repository.save(Account(description = "Wallet", active = false))
-        repository.save(Account(description = "Checking"))
+        val wallet = repository.save(Account(description = "Wallet", active = false))
+        val checking = repository.save(Account(description = "Checking"))
 
         val accounts = repository.findAllByOrderByDescriptionAsc()
+            .filter { it.id == checking.id || it.id == wallet.id }
 
         assertThat(accounts.map { it.description }).containsExactly("Checking", "Wallet")
         assertThat(accounts.map { it.active }).containsExactly(true, false)

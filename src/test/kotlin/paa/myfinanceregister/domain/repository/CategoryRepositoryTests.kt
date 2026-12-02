@@ -15,9 +15,10 @@ class CategoryRepositoryTests @Autowired constructor(
     @Test
     fun savesCategoriesWithAnOptionalRootCategory() {
         val root = repository.save(Category(description = "Expenses"))
-        repository.save(Category(description = "Food", rootCategory = root))
+        val child = repository.save(Category(description = "Food", rootCategory = root))
 
         val categories = repository.findAllByOrderByDescriptionAsc()
+            .filter { it.id == root.id || it.id == child.id }
 
         assertThat(categories.map { it.description }).containsExactly("Expenses", "Food")
         assertThat(categories.last().rootCategory?.id).isEqualTo(root.id)

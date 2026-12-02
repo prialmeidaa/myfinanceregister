@@ -3,21 +3,29 @@ package paa.myfinanceregister.ui.layout
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.applayout.AppLayout
 import com.vaadin.flow.component.applayout.DrawerToggle
+import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.html.H1
 import com.vaadin.flow.component.html.Hr
 import com.vaadin.flow.component.html.Image
 import com.vaadin.flow.component.orderedlayout.Scroller
 import com.vaadin.flow.server.auth.AnonymousAllowed
+import com.vaadin.flow.spring.security.AuthenticationContext
 import paa.myfinanceregister.ui.components.MainMenu
 
 private const val DEFAULT_NAVBAR_TITLE = "My Finance Register"
+private const val LOGOUT_BUTTON_LABEL = "Sair"
 
 @AnonymousAllowed
-class MainLayout : AppLayout() {
+class MainLayout(
+    @field:Transient private val authenticationContext: AuthenticationContext
+) : AppLayout() {
     private val pageTitle = H1(DEFAULT_NAVBAR_TITLE)
 
     init {
         addToNavbar(DrawerToggle(), pageTitle)
+        if (authenticationContext.isAuthenticated) {
+            addToNavbar(createLogoutButton().apply { style.set("margin-inline-start", "auto") })
+        }
         addToDrawer(
             Image("/images/logo-192x192.png", DEFAULT_NAVBAR_TITLE).apply {
                 setWidth("100px")
@@ -30,5 +38,8 @@ class MainLayout : AppLayout() {
         )
         setPrimarySection(Section.DRAWER)
     }
+
+    private fun createLogoutButton() =
+        Button(LOGOUT_BUTTON_LABEL) { authenticationContext.logout() }
 
 }

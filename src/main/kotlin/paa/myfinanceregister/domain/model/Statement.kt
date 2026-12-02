@@ -46,15 +46,20 @@ class Statement(
     @Column(nullable = false, precision = 19, scale = 2)
     var amount: BigDecimal = BigDecimal.ZERO,
     @Enumerated(EnumType.STRING)
+    @Column(length = MAX_KIND_LENGTH)
     var kind: StatementKind? = null,
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = MAX_TRANSACTION_TYPE_LENGTH)
     var transactionType: StatementTransactionType = StatementTransactionType.SINGLE,
+    @Column(length = MAX_SERIES_ID_LENGTH)
     var seriesId: String? = null,
     var seriesIndex: Int? = null,
     var seriesCount: Int? = null
 ) {
     companion object {
         const val MAX_DESCRIPTION_LENGTH = 100
+        const val MAX_KIND_LENGTH = 8
+        const val MAX_TRANSACTION_TYPE_LENGTH = 11
+        const val MAX_SERIES_ID_LENGTH = 36
     }
 }

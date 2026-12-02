@@ -143,7 +143,7 @@ class StatementFormDialogTests {
         components.filterIsInstance<TextField>().single().value = "Transfer"
         components.filterIsInstance<BigDecimalField>().single().value = BigDecimal("50.00")
         components.filterIsInstance<RadioButtonGroup<StatementKind>>()
-            .single { it.label == "Transaction type" }.value = StatementKind.TRANSFER
+            .single { it.classNames.contains("statement-inline-editor-kind") }.value = StatementKind.TRANSFER
         components.filterIsInstance<ComboBox<Account>>().single { it.label == "Origin account" }.value = origin
         components.filterIsInstance<ComboBox<Account>>().single { it.label == "Destination account" }.value = destination
 

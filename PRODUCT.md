@@ -31,7 +31,7 @@ Frequent use for operational tasks: viewing transactions by period, creating and
 - Activating and deactivating accounts.
 - Creating, editing, and deleting categories hierarchically.
 - Vaadin Flow 25.3.2 web application served by Spring Boot 4.1.1.
-- H2 data during local execution, with no persistence between restarts.
+- H2 data during local execution, with no persistence between restarts. Production uses PostgreSQL configured through the `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` environment variables and does not load sample data.
 - The project requires JDK 21.
 
 ## Brand Commitments

@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
+import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import java.net.URI
@@ -14,8 +15,16 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = [
+        "DB_URL=jdbc:h2:mem:security-tests;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE",
+        "DB_USERNAME=sa",
+        "DB_PASSWORD="
+    ]
+)
 @AutoConfigureMockMvc
+@ActiveProfiles("prod")
 class SecurityConfigurationTests {
     @LocalServerPort
     private var port = 0

@@ -1,4 +1,13 @@
 spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      connection-timeout: 30000
+      data-source-properties:
+        sslmode: require
+        channelBinding: require
   security:
     oauth2:
       client:

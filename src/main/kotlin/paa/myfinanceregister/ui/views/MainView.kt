@@ -35,7 +35,7 @@ class MainView(private val summaryService: HomeSummaryService) : VerticalLayout(
         add(
             ViewTitle("Home"),
             createMonthlySummary(summary),
-            H2("Saldo por conta até ${LocalDate.now().format(DATE_FORMATTER)}")
+            H2("Account balances through ${LocalDate.now().format(DATE_FORMATTER)}")
                 .apply { addClassName("home-section-title") },
             createAccountBalanceGrid(summary.accountBalances)
         )
@@ -44,13 +44,13 @@ class MainView(private val summaryService: HomeSummaryService) : VerticalLayout(
 
     private fun createMonthlySummary(summary: HomeSummary): Card =
         Card().apply {
-            setTitle(Span("Entradas e saídas do mês atual"))
+            setTitle(Span("Monthly income and expenses"))
             addThemeVariants(CardVariant.OUTLINED)
             addClassName("home-month-summary")
             add(
                 HorizontalLayout(
-                    createMonthlyTotal("Entradas", summary.monthlyIncome, "home-month-income"),
-                    createMonthlyTotal("Saídas", summary.monthlyExpenses, "home-month-expenses")
+                    createMonthlyTotal("Income", summary.monthlyIncome, "home-month-income"),
+                    createMonthlyTotal("Expenses", summary.monthlyExpenses, "home-month-expenses")
                 ).apply {
                     setWidthFull()
                     setWrap(true)
@@ -71,9 +71,9 @@ class MainView(private val summaryService: HomeSummaryService) : VerticalLayout(
     private fun createAccountBalanceGrid(balances: List<AccountBalanceSummary>): Grid<AccountBalanceSummary> =
         Grid<AccountBalanceSummary>().apply {
             setItems(balances)
-            addColumn(AccountBalanceSummary::accountDescription).setHeader("Conta")
+            addColumn(AccountBalanceSummary::accountDescription).setHeader("Account")
             addColumn { formatCurrency(it.balance) }
-                .setHeader("Saldo")
+                .setHeader("Balance")
                 .setTextAlign(ColumnTextAlign.END)
                 .setPartNameGenerator(::balanceCellPart)
             addThemeVariants(GridVariant.NO_BORDER, GridVariant.ROW_STRIPES)

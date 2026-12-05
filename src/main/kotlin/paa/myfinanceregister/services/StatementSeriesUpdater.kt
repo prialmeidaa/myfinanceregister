@@ -33,6 +33,12 @@ internal class StatementSeriesUpdater(private val repository: StatementRepositor
         update: SeriesUpdate
     ) {
         applyData(statement, update.validated)
+        statement.description = StatementSchedule.description(
+            update.validated.description,
+            update.data.transactionType,
+            occurrence,
+            update.validated.amount
+        )
         statement.date = occurrence.date
         statement.transactionType = update.data.transactionType
         if (update.data.transactionType == StatementTransactionType.SINGLE) {
@@ -45,7 +51,7 @@ internal class StatementSeriesUpdater(private val repository: StatementRepositor
     }
 
     private fun applyData(statement: Statement, data: ValidatedStatement) {
-        statement.description = data.description
+        statement.description = StatementSchedule.baseDescription(data.description)
         statement.category = data.category
         statement.account = data.account
         statement.destinationAccount = data.destinationAccount

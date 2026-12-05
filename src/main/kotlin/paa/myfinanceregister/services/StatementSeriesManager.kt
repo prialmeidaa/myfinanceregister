@@ -49,6 +49,12 @@ internal class StatementSeriesManager(private val repository: StatementRepositor
             item.seriesIndex = occurrence.index
             item.seriesCount = occurrence.count
             item.date = occurrence.date
+            item.description = StatementSchedule.description(
+                validated.description,
+                data.transactionType,
+                occurrence,
+                validated.amount
+            )
             repository.save(item)
         }
         return statement
@@ -56,7 +62,7 @@ internal class StatementSeriesManager(private val repository: StatementRepositor
 
     private fun applyData(statement: Statement, data: ValidatedStatement) {
         statement.date = data.date
-        statement.description = data.description
+        statement.description = StatementSchedule.baseDescription(data.description)
         statement.category = data.category
         statement.account = data.account
         statement.destinationAccount = data.destinationAccount
@@ -67,8 +73,16 @@ internal class StatementSeriesManager(private val repository: StatementRepositor
     private fun detachFromSeries(statement: Statement, data: StatementFormData) {
         clearSeries(statement)
         if (data.transactionType == StatementTransactionType.INSTALLMENT) {
-            statement.seriesIndex = data.installmentNumber
-            statement.seriesCount = data.installmentCount
+            val installmentNumber = requireNotNull(data.installmentNumber) { "Installment number is required" }
+            val installmentCount = requireNotNull(data.installmentCount) { "Installment count is required" }
+            statement.seriesIndex = installmentNumber
+            statement.seriesCount = installmentCount
+            statement.description = StatementSchedule.installmentDescription(
+                statement.description,
+                installmentNumber,
+                installmentCount,
+                statement.amount
+            )
         }
     }
 

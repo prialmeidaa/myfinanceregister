@@ -1,14 +1,21 @@
 package paa.myfinanceregister.services
 
+import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.domain.model.StatementTransactionType
+import java.math.BigDecimal
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 internal data class ScheduledStatement(val date: LocalDate, val index: Int, val count: Int)
 
 internal object StatementSchedule {
+    private val installmentSuffix = Regex(""" \(\d+ de \d+\)(?: \(Total: [^)]+\))?$""")
+    private val brazilianLocale = Locale.forLanguageTag("pt-BR")
+
     fun create(data: StatementFormData, date: LocalDate, currentYear: Year): List<ScheduledStatement> =
         when (data.transactionType) {
             StatementTransactionType.SINGLE -> listOf(ScheduledStatement(date, 1, 1))
@@ -28,6 +35,39 @@ internal object StatementSchedule {
             ScheduledStatement(date.plusMonths(offset.toLong()), offset + 1, count)
         }
     }
+
+    fun description(
+        description: String,
+        transactionType: StatementTransactionType,
+        occurrence: ScheduledStatement,
+        amount: BigDecimal
+    ): String = if (transactionType == StatementTransactionType.INSTALLMENT) {
+        installmentDescription(description, occurrence.index, occurrence.count, amount)
+    } else {
+        baseDescription(description)
+    }
+
+    fun installmentDescription(description: String, number: Int, count: Int, amount: BigDecimal): String {
+        val baseDescription = baseDescription(description)
+        val suffix = " ($number de $count) (Total: ${formatTotal(amount, count)})"
+        require(baseDescription.length + suffix.length <= Statement.MAX_DESCRIPTION_LENGTH) {
+            "Description is too long for installment numbering"
+        }
+        return baseDescription + suffix
+    }
+
+    fun installmentTotal(amount: BigDecimal?, count: Int?): String? {
+        if (amount == null || count == null || count <= 0) return null
+        return formatTotal(amount, count)
+    }
+
+    fun baseDescription(description: String): String = description.replace(installmentSuffix, "")
+
+    private fun formatTotal(amount: BigDecimal, count: Int): String =
+        NumberFormat.getNumberInstance(brazilianLocale).apply {
+            minimumFractionDigits = 2
+            maximumFractionDigits = 2
+        }.format(amount.abs().multiply(BigDecimal.valueOf(count.toLong())))
 
     private fun installmentDates(
         date: LocalDate,

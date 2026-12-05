@@ -42,13 +42,15 @@ class MainViewTests {
         assertThat(route.value).isEmpty()
         assertThat(route.layout.java).isEqualTo(MainLayout::class.java)
         assertThat(MainView::class.java.isAnnotationPresent(PermitAll::class.java)).isTrue()
+        assertThat((monthlySummary.title as Span).text)
+            .isEqualTo("Monthly income and expenses")
         assertThat(totals.map { it.children.toList().filterIsInstance<Span>().first().text })
-            .containsExactly("Entradas", "Saídas")
+            .containsExactly("Income", "Expenses")
         assertThat(totals.map { it.children.toList().filterIsInstance<Span>().last().text })
             .containsExactly("R$ 125,00", "R$ 45,00")
         val currentDate = LocalDate.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        assertThat(sectionTitle.text).isEqualTo("Saldo por conta até $currentDate")
-        assertThat(grid.columns.map { it.headerText }).containsExactly("Conta", "Saldo")
+        assertThat(sectionTitle.text).isEqualTo("Account balances through $currentDate")
+        assertThat(grid.columns.map { it.headerText }).containsExactly("Account", "Balance")
         Mockito.verify(service).getSummary()
     }
 }

@@ -4,9 +4,11 @@ import com.vaadin.flow.component.html.Paragraph
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup
+import com.vaadin.flow.component.textfield.BigDecimalField
 import com.vaadin.flow.component.textfield.IntegerField
 import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.domain.model.StatementTransactionType
+import paa.myfinanceregister.services.StatementSchedule
 
 internal data class StatementScheduleSelection(
     val type: StatementTransactionType,
@@ -14,7 +16,10 @@ internal data class StatementScheduleSelection(
     val installmentCount: Int?
 )
 
-internal class StatementScheduleFields(statement: Statement?) : VerticalLayout() {
+internal class StatementScheduleFields(
+    statement: Statement?,
+    private val amountField: BigDecimalField
+) : VerticalLayout() {
     private val typeField = RadioButtonGroup<StatementTransactionType>("Schedule").apply {
         addClassName("statement-inline-editor-horizontal-options")
         setItems(StatementTransactionType.entries)
@@ -45,6 +50,9 @@ internal class StatementScheduleFields(statement: Statement?) : VerticalLayout()
     }
     private val recurringNote =
         Paragraph("Recurring transactions will continue through the end of the current year.")
+    private val installmentTotal = Paragraph().apply {
+        addClassName("statement-inline-editor-installment-total")
+    }
     private val installmentFields = HorizontalLayout(installmentNumberField, installmentCountField).apply {
         setWidth("21rem")
         setWrap(false)
@@ -54,11 +62,13 @@ internal class StatementScheduleFields(statement: Statement?) : VerticalLayout()
     }
 
     init {
-        add(typeField, installmentFields, recurringNote)
+        add(typeField, installmentFields, installmentTotal, recurringNote)
         setWidthFull()
         setPadding(false)
         addClassName("statement-inline-editor-schedule-fields")
         typeField.addValueChangeListener { updateVisibility() }
+        installmentCountField.addValueChangeListener { updateInstallmentTotal() }
+        amountField.addValueChangeListener { updateInstallmentTotal() }
         updateVisibility()
     }
 
@@ -76,5 +86,12 @@ internal class StatementScheduleFields(statement: Statement?) : VerticalLayout()
         installmentNumberField.isVisible = installment
         installmentCountField.isVisible = installment
         recurringNote.isVisible = typeField.value == StatementTransactionType.RECURRING
+        updateInstallmentTotal()
+    }
+
+    private fun updateInstallmentTotal() {
+        val total = StatementSchedule.installmentTotal(amountField.value, installmentCountField.value)
+        installmentTotal.text = total?.let { "Purchase total: $it" }.orEmpty()
+        installmentTotal.isVisible = typeField.value == StatementTransactionType.INSTALLMENT && total != null
     }
 }

@@ -150,8 +150,14 @@ class StatementView(
     private fun refreshGrid() {
         val statements = service.findAll()
         monthFilter.updateMonths(statements)
-        val filteredStatements = statements.filterByCategory().filterByAccount()
-        grid.setItems(StatementGridRowFactory.create(monthFilter.filter(filteredStatements)))
+        val selectedAccountIds = accountFilter.value.mapNotNull { it.id }.toSet()
+        val filteredStatements = statements.filterByCategory().filterByAccount(selectedAccountIds)
+        grid.setItems(
+            StatementGridRowFactory.create(
+                monthFilter.filter(filteredStatements),
+                selectedAccountIds.takeIf { it.isNotEmpty() }
+            )
+        )
     }
 
     private fun List<Statement>.filterByCategory(): List<Statement> {
@@ -163,8 +169,7 @@ class StatementView(
         }
     }
 
-    private fun List<Statement>.filterByAccount(): List<Statement> {
-        val selectedAccountIds = accountFilter.value.mapNotNull { it.id }.toSet()
+    private fun List<Statement>.filterByAccount(selectedAccountIds: Set<Long>): List<Statement> {
         if (selectedAccountIds.isEmpty()) return this
         return filter {
             it.account.id in selectedAccountIds || it.destinationAccount?.id in selectedAccountIds

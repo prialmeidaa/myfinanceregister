@@ -135,6 +135,30 @@ class StatementViewTests {
     }
 
     @Test
+    fun dailyBalanceUsesOnlyTheSelectedAccountSideOfATransfer() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val transfer = statement(YearMonth.now().atDay(5), "Savings transfer", "50.00", account = checking).apply {
+            kind = StatementKind.TRANSFER
+            destinationAccount = savings
+        }
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(listOf(transfer))
+        val view = createView(service, accounts = listOf(checking, savings))
+        val accountFilter = view.children.toList().flatMap { it.children.toList() }
+            .filterIsInstance<MultiSelectComboBox<*>>().single { it.label == "Account" }
+
+        @Suppress("UNCHECKED_CAST")
+        (accountFilter as MultiSelectComboBox<Account>).value = setOf(savings)
+
+        val rows = view.children.toList().filterIsInstance<Grid<StatementGridRow>>()
+            .single().dataProvider.fetch(Query()).toList()
+        assertThat(rows.filter { it.totalType == null }.map { it.account }).containsExactly("Savings")
+        assertThat(rows.single { it.totalType == StatementTotalType.DAILY }.amount)
+            .isEqualByComparingTo("50.00")
+    }
+
+    @Test
     fun selectingMultipleMonthsFiltersStatementsToThoseMonths() {
         val statements = listOf(
             statement(LocalDate.of(2026, 10, 5), "October", "30.00"),

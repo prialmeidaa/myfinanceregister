@@ -43,7 +43,7 @@ class StatementInlineEditor(
         value = statement.amount
         width = "12rem"
     }
-    private val scheduleFields = StatementScheduleFields(statement)
+    private val scheduleFields = StatementScheduleFields(statement, amountField)
     private val kindHeader = HorizontalLayout(financialFields.kindField).apply {
         setWidthFull()
         addClassName("statement-inline-editor-kind-header")

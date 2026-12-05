@@ -9,7 +9,12 @@ import org.springframework.boot.test.web.server.LocalServerPort
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
@@ -54,6 +59,19 @@ class SecurityConfigurationTests {
     }
 
     @Test
+    fun oidcLogoutRedirectsToLoginView() {
+        val googleRegistration = requireNotNull(clientRegistrationRepository.findByRegistrationId("google"))
+
+        mockMvc.perform(
+            post("/logout")
+                .with(oidcLogin().clientRegistration(googleRegistration))
+                .with(csrf())
+        )
+            .andExpect(status().is3xxRedirection())
+            .andExpect(header().string("Location", org.hamcrest.Matchers.endsWith("/login")))
+    }
+
+    @Test
     fun logoImageIsAvailableWithoutAuthentication() {
         val request = HttpRequest.newBuilder(
             URI.create("http://localhost:$port/images/logo-192x192.png")
@@ -63,5 +81,19 @@ class SecurityConfigurationTests {
         assertThat(response.statusCode()).isEqualTo(200)
         assertThat(response.headers().firstValue("Content-Type").orElse("")).isEqualTo("image/png")
         assertThat(response.body()).isNotEmpty()
+    }
+
+    @Test
+    fun pwaIconIsAvailableWithoutAuthentication() {
+        val request = HttpRequest.newBuilder(
+            URI.create("http://localhost:$port/icons/icon.png")
+        ).GET().build()
+        val response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofByteArray())
+
+        assertThat(response.statusCode()).isEqualTo(200)
+        assertThat(response.headers().firstValue("Content-Type").orElse("")).isEqualTo("image/png")
+        assertThat(response.body()).isEqualTo(
+            javaClass.classLoader.getResourceAsStream("META-INF/resources/icons/icon.png")?.use { it.readBytes() }
+        )
     }
 }

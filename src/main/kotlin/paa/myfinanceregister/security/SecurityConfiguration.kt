@@ -21,7 +21,7 @@ class SecurityConfiguration {
             requests.requestMatchers("/images/**").permitAll()
         }
         http.with(VaadinSecurityConfigurer.vaadin()) { vaadin ->
-            vaadin.loginView(LoginView::class.java)
+            vaadin.loginView(LoginView::class.java, "/login")
         }
         return http.build()
     }

@@ -6,9 +6,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.DefaultApplicationArguments
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.ActiveProfiles
+import paa.myfinanceregister.domain.model.StatementKind
 import paa.myfinanceregister.domain.repository.AccountRepository
 import paa.myfinanceregister.domain.repository.CategoryRepository
 import paa.myfinanceregister.domain.repository.StatementRepository
+import paa.myfinanceregister.services.HomeSummaryService
 import java.time.YearMonth
 
 @SpringBootTest
@@ -17,7 +19,8 @@ class LocalDataInitializerTests @Autowired constructor(
     private val initializer: LocalDataInitializer,
     private val categoryRepository: CategoryRepository,
     private val accountRepository: AccountRepository,
-    private val statementRepository: StatementRepository
+    private val statementRepository: StatementRepository,
+    private val homeSummaryService: HomeSummaryService
 ) {
     @Test
     fun loadsInitialLocalDataAcrossAtLeastThreeMonthsIncludingCurrentMonth() {
@@ -27,9 +30,14 @@ class LocalDataInitializerTests @Autowired constructor(
         assertThat(categoryRepository.count()).isGreaterThanOrEqualTo(5)
         assertThat(accountRepository.count()).isGreaterThanOrEqualTo(5)
         assertThat(statements).hasSizeGreaterThanOrEqualTo(10)
-        assertThat(statements.count { it.amount.signum() < 0 }).isGreaterThanOrEqualTo(2)
+        assertThat(statements).allMatch { it.kind != null }
+        assertThat(statements.count { it.kind == StatementKind.EXPENSE && it.amount.signum() < 0 })
+            .isGreaterThanOrEqualTo(2)
         assertThat(statementMonths).hasSizeGreaterThanOrEqualTo(3)
         assertThat(statementMonths.max()).isEqualTo(YearMonth.now())
+        val summary = homeSummaryService.getSummary()
+        assertThat(summary.monthlyIncome).isEqualByComparingTo("70.00")
+        assertThat(summary.monthlyExpenses).isEqualByComparingTo("988.15")
     }
 
     @Test

@@ -12,7 +12,7 @@ import org.springframework.boot.runApplication
     name = "My Finance Register",
     shortName = "My Finance",
     description = "Controle suas finanças pessoais",
-    iconPath = "images/logo-192x192.png",
+    iconPath = "icons/icon.png",
     offlinePath = "offline.html",
     themeColor = "#087F83"
 )

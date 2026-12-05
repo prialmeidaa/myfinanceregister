@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.html.H1
 import com.vaadin.flow.component.html.Hr
 import com.vaadin.flow.component.html.Image
+import com.vaadin.flow.component.icon.VaadinIcon
 import com.vaadin.flow.component.orderedlayout.Scroller
 import com.vaadin.flow.server.auth.AnonymousAllowed
 import com.vaadin.flow.spring.security.AuthenticationContext
@@ -40,6 +41,9 @@ class MainLayout(
     }
 
     private fun createLogoutButton() =
-        Button(LOGOUT_BUTTON_LABEL) { authenticationContext.logout() }
+        Button(VaadinIcon.SIGN_OUT.create()) { authenticationContext.logout() }.apply {
+            setAriaLabel(LOGOUT_BUTTON_LABEL)
+            style.set("margin-inline-start", "auto")
+        }
 
 }

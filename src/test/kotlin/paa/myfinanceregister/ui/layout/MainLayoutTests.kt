@@ -46,10 +46,12 @@ class MainLayoutTests {
 
         val layout = MainLayout(authenticationContext)
         val logoutButtons = descendants(layout).filterIsInstance<Button>()
-            .filter { it.text == "Sair" }
+            .filter { it.ariaLabel.orElse("") == "Sair" }
 
         assertThat(logoutButtons).hasSize(1)
         assertThat(logoutButtons.single().element.style.get("margin-inline-start")).isEqualTo("auto")
+        assertThat(logoutButtons.single().icon).isNotNull()
+        assertThat(logoutButtons.single().ariaLabel).contains("Sair")
         logoutButtons.single().click()
 
         Mockito.verify(authenticationContext).logout()

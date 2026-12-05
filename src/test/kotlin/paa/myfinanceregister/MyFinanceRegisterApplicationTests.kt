@@ -29,11 +29,11 @@ class MyFinanceRegisterApplicationTests {
         assertThat(pwa.name).isEqualTo("My Finance Register")
         assertThat(pwa.shortName).isEqualTo("My Finance")
         assertThat(pwa.description).isEqualTo("Controle suas finanças pessoais")
-        assertThat(pwa.iconPath).isEqualTo("images/logo-192x192.png")
+        assertThat(pwa.iconPath).isEqualTo("icons/icon.png")
         assertThat(pwa.offlinePath).isEqualTo("offline.html")
         assertThat(pwa.themeColor).isEqualTo("#087F83")
         assertThat(pwa.display).isEqualTo("standalone")
-        assertThat(javaClass.classLoader.getResource("static/images/logo-192x192.png"))
+        assertThat(javaClass.classLoader.getResource("META-INF/resources/icons/icon.png"))
             .isNotNull()
     }
 

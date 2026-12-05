@@ -42,7 +42,7 @@ class StatementFormDialog(
         isRequired = true
         value = statement?.amount
     }
-    private val scheduleFields = StatementScheduleFields(statement)
+    private val scheduleFields = StatementScheduleFields(statement, amountField)
 
     init {
         headerTitle = if (statement == null) "New statement" else "Edit statement"

@@ -41,6 +41,12 @@ class StatementSeriesServiceTests {
             baseDate, baseDate.plusMonths(1), baseDate.plusMonths(2)
         )
         assertThat(saved.map { it.seriesIndex }).containsExactly(1, 2, 3)
+        assertThat(saved.map { it.description })
+            .containsExactly(
+                "Purchase (1 de 3) (Total: 76,50)",
+                "Purchase (2 de 3) (Total: 76,50)",
+                "Purchase (3 de 3) (Total: 76,50)"
+            )
         assertThat(saved.map { it.seriesId }.distinct()).hasSize(1).doesNotContainNull()
     }
 

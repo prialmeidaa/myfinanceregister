@@ -52,6 +52,12 @@ class StatementSeriesUpdateTests {
         assertThat(future.take(2).map { it.seriesCount }).containsExactly(3, 3)
         assertThat(future.take(2).map { it.transactionType })
             .containsExactly(StatementTransactionType.INSTALLMENT, StatementTransactionType.INSTALLMENT)
+        assertThat(listOf(current) + future.take(2)).extracting<String> { it.description }
+            .containsExactly(
+                "Purchase (1 de 3) (Total: 76,50)",
+                "Purchase (2 de 3) (Total: 76,50)",
+                "Purchase (3 de 3) (Total: 76,50)"
+            )
         future.drop(2).forEach { Mockito.verify(statements).delete(it) }
     }
 

@@ -4,11 +4,13 @@ import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.html.Paragraph
 import com.vaadin.flow.component.radiobutton.RadioButtonGroup
+import com.vaadin.flow.component.textfield.BigDecimalField
 import com.vaadin.flow.component.textfield.IntegerField
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import paa.myfinanceregister.domain.model.StatementTransactionType
 import paa.myfinanceregister.services.StatementFormData
+import java.math.BigDecimal
 
 class StatementScheduleFieldsTests {
     @Test
@@ -24,6 +26,13 @@ class StatementScheduleFieldsTests {
             StatementTransactionType.INSTALLMENT
         components.filterIsInstance<IntegerField>().first { it.label == "Installment number" }.value = 1
         components.filterIsInstance<IntegerField>().first { it.label == "Total installments" }.value = 3
+        val amountField = components.filterIsInstance<BigDecimalField>().single()
+        amountField.value = BigDecimal("25.00")
+        val total = components.filterIsInstance<Paragraph>()
+            .single { it.classNames.contains("statement-inline-editor-installment-total") }
+        assertThat(total.text).isEqualTo("Purchase total: 75,00")
+        components.filterIsInstance<IntegerField>().first { it.label == "Total installments" }.value = 4
+        assertThat(total.text).isEqualTo("Purchase total: 100,00")
 
         assertThat(components.filterIsInstance<IntegerField>().all { it.isVisible }).isTrue()
         components.filterIsInstance<IntegerField>().forEach {
@@ -34,14 +43,15 @@ class StatementScheduleFieldsTests {
         components.filterIsInstance<Button>().single { it.text == "Save" }.click()
         assertThat(submitted?.transactionType).isEqualTo(StatementTransactionType.INSTALLMENT)
         assertThat(submitted?.installmentNumber).isEqualTo(1)
-        assertThat(submitted?.installmentCount).isEqualTo(3)
+        assertThat(submitted?.installmentCount).isEqualTo(4)
     }
 
     @Test
     fun recurringSelectionShowsEndOfYearInformation() {
-        val fields = StatementScheduleFields(null)
+        val fields = StatementScheduleFields(null, BigDecimalField())
         val typeField = descendants(fields).filterIsInstance<RadioButtonGroup<StatementTransactionType>>().single()
-        val note = descendants(fields).filterIsInstance<Paragraph>().single()
+        val note = descendants(fields).filterIsInstance<Paragraph>()
+            .single { it.text.contains("Recurring transactions") }
 
         assertThat(typeField.value).isEqualTo(StatementTransactionType.SINGLE)
         assertThat(typeField.classNames).contains("statement-inline-editor-horizontal-options")

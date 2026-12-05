@@ -19,32 +19,41 @@ class StatementCsvImporter(
 ) {
     @Transactional
     fun importCsv(content: String): Int {
-        val rows = StatementCsvParser.parse(content)
+        val entries = StatementCsvTransferPairer.pair(StatementCsvParser.parse(content))
         val categories = categoryRepository.findAllByOrderByDescriptionAsc().associateByTo(mutableMapOf()) {
             key(it.description)
         }
         val accounts = accountRepository.findAllByOrderByDescriptionAsc().associateByTo(mutableMapOf()) {
             key(it.description)
         }
-        rows.forEach { row -> saveRow(row, categories, accounts) }
-        return rows.size
+        entries.forEach { entry -> saveEntry(entry, categories, accounts) }
+        return entries.size
     }
 
-    private fun saveRow(
-        row: StatementCsvRow,
+    private fun saveEntry(
+        entry: StatementCsvImportEntry,
         categories: MutableMap<String, Category>,
         accounts: MutableMap<String, Account>
     ) {
-        val category = findOrCreateCategory(row.category, categories)
+        val row = entry.row
         val account = findOrCreateAccount(row.account, accounts)
+        val category = if (entry.isTransfer) null else findOrCreateCategory(row.category, categories)
+        val destination = entry.destinationAccount?.let { findOrCreateAccount(it, accounts) }
+        val amount = if (entry.isTransfer) row.amount.abs() else row.amount
+        val kind = when {
+            entry.isTransfer -> StatementKind.TRANSFER
+            row.amount.signum() < 0 -> StatementKind.EXPENSE
+            else -> StatementKind.INCOME
+        }
         statementRepository.save(
             Statement(
                 date = row.date,
                 description = row.description,
                 category = category,
                 account = account,
-                amount = row.amount,
-                kind = if (row.amount.signum() < 0) StatementKind.EXPENSE else StatementKind.INCOME
+                destinationAccount = destination,
+                amount = amount,
+                kind = kind
             )
         )
     }

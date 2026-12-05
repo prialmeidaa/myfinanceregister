@@ -36,8 +36,8 @@ class StatementCsvImporterTests {
         Mockito.verify(categories).save(Mockito.any(Category::class.java))
         Mockito.verify(accounts).save(Mockito.any(Account::class.java))
         val ordered = Mockito.inOrder(categories, accounts, statements)
-        ordered.verify(categories).save(Mockito.any(Category::class.java))
         ordered.verify(accounts).save(Mockito.any(Account::class.java))
+        ordered.verify(categories).save(Mockito.any(Category::class.java))
         ordered.verify(statements, Mockito.times(2)).save(Mockito.any(Statement::class.java))
         val captor = ArgumentCaptor.forClass(Statement::class.java)
         Mockito.verify(statements, Mockito.times(2)).save(captor.capture())
@@ -79,6 +79,42 @@ class StatementCsvImporterTests {
 
         org.assertj.core.api.Assertions.assertThatThrownBy { importer.importCsv(csv) }
             .isInstanceOf(IllegalArgumentException::class.java)
+
+        Mockito.verifyNoInteractions(categories, accounts, statements)
+    }
+
+    @Test
+    fun importsTransferRowsAsOneTransferWithoutCreatingTransferCategory() {
+        Mockito.`when`(categories.findAllByOrderByDescriptionAsc()).thenReturn(emptyList())
+        Mockito.`when`(accounts.findAllByOrderByDescriptionAsc()).thenReturn(emptyList())
+        Mockito.`when`(accounts.save(Mockito.any(Account::class.java))).thenAnswer { it.arguments[0] }
+        Mockito.`when`(statements.save(Mockito.any(Statement::class.java))).thenAnswer { it.arguments[0] }
+        val csv = """Data Ocorrência;Descrição;Valor;Categoria;Conta
+            |01/10/2026;Entre contas;-1.550,00;Transferência;Itau
+            |01/10/2026;Entre contas;1.550,00;Transferência;Caixa""".trimMargin()
+
+        val imported = importer.importCsv(csv)
+
+        assertThat(imported).isEqualTo(1)
+        Mockito.verify(categories, Mockito.never()).save(Mockito.any(Category::class.java))
+        Mockito.verify(accounts, Mockito.times(2)).save(Mockito.any(Account::class.java))
+        val captor = ArgumentCaptor.forClass(Statement::class.java)
+        Mockito.verify(statements).save(captor.capture())
+        assertThat(captor.value.kind).isEqualTo(StatementKind.TRANSFER)
+        assertThat(captor.value.category).isNull()
+        assertThat(captor.value.account.description).isEqualTo("Itau")
+        assertThat(captor.value.destinationAccount?.description).isEqualTo("Caixa")
+        assertThat(captor.value.amount).isEqualByComparingTo("1550.00")
+    }
+
+    @Test
+    fun rejectsTransferRowsWithoutMatchingCreditAndDebitBeforePersisting() {
+        val csv = """Data Ocorrência;Descrição;Valor;Categoria;Conta
+            |01/10/2026;Entre contas;-1.550,00;Transferência;Itau""".trimMargin()
+
+        org.assertj.core.api.Assertions.assertThatThrownBy { importer.importCsv(csv) }
+            .isInstanceOf(IllegalArgumentException::class.java)
+            .hasMessage("Each Transferência requires matching debit and credit rows")
 
         Mockito.verifyNoInteractions(categories, accounts, statements)
     }

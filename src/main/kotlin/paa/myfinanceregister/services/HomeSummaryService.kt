@@ -56,7 +56,7 @@ class HomeSummaryService(
         statements.filter { !it.date.isAfter(today) }.forEach { statement ->
             statement.applyToBalances(balances)
         }
-        return accounts.map { account ->
+        return accounts.filter { it.active }.map { account ->
             AccountBalanceSummary(account.description, balances.getValue(requireNotNull(account.id)))
         }
     }

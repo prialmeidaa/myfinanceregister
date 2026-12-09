@@ -37,7 +37,7 @@ class HomeSummaryServiceTests {
     }
 
     @Test
-    fun accountBalancesIncludeTransfersAndExcludeMovementsAfterToday() {
+    fun accountBalancesIncludeTransfersAndExcludeFutureMovementsAndInactiveAccounts() {
         val statements = listOf(
             statement("Starting income", "100.00", StatementKind.INCOME, LocalDate.of(2026, 10, 31)),
             statement("Expense", "-25.00", StatementKind.EXPENSE, LocalDate.of(2026, 11, 1)),
@@ -59,8 +59,7 @@ class HomeSummaryServiceTests {
 
         assertThat(summary.accountBalances).containsExactly(
             AccountBalanceSummary("Checking", BigDecimal("35.00")),
-            AccountBalanceSummary("Savings", BigDecimal("35.00")),
-            AccountBalanceSummary("Wallet", BigDecimal.ZERO)
+            AccountBalanceSummary("Savings", BigDecimal("35.00"))
         )
     }
 

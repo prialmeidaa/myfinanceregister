@@ -32,13 +32,24 @@ object StatementGridRowFactory {
 
     fun create(
         statements: List<Statement>,
-        selectedAccountIds: Set<Long>? = null
+        selectedAccountIds: Set<Long>? = null,
+        balanceHistory: List<Statement>? = null
     ): List<StatementGridRow> {
         val entries = statements.flatMap { StatementLedgerEntryFactory.create(it, selectedAccountIds) }
-        val runningTotals = runningTotalsByDate(entries)
-        return entries.groupBy { YearMonth.from(it.date) }
-            .toSortedMap()
-            .values.flatMap { monthEntries -> rowsForMonth(monthEntries, runningTotals) }
+        val entriesByMonth = entries.groupBy { YearMonth.from(it.date) }.toSortedMap()
+        if (balanceHistory == null) {
+            val runningTotals = runningTotalsByDate(entries)
+            return entriesByMonth.values.flatMap { rowsForMonth(it, runningTotals) }
+        }
+        val historyEntries = balanceHistory.filterByAccount(selectedAccountIds).flatMap {
+            StatementLedgerEntryFactory.create(it, selectedAccountIds)
+        }
+        return entriesByMonth.map { (month, monthEntries) ->
+            val openingBalance = historyEntries
+                .filter { it.date.isBefore(month.atDay(1)) }
+                .sumAmounts()
+            rowsForMonth(monthEntries, runningTotalsByDate(monthEntries, openingBalance))
+        }.flatten()
     }
 
     private fun rowsForMonth(
@@ -58,8 +69,11 @@ object StatementGridRowFactory {
             }
         }
 
-    private fun runningTotalsByDate(entries: List<StatementLedgerEntry>): Map<LocalDate, BigDecimal> {
-        var runningTotal = BigDecimal.ZERO
+    private fun runningTotalsByDate(
+        entries: List<StatementLedgerEntry>,
+        openingBalance: BigDecimal = BigDecimal.ZERO
+    ): Map<LocalDate, BigDecimal> {
+        var runningTotal = openingBalance
         return entries.groupBy { it.date }.toSortedMap().mapValues { (_, dayEntries) ->
             runningTotal += dayEntries.sumAmounts()
             runningTotal
@@ -68,4 +82,11 @@ object StatementGridRowFactory {
 
     private fun List<StatementLedgerEntry>.sumAmounts(): BigDecimal =
         fold(BigDecimal.ZERO) { total, entry -> total + entry.row.amount }
+
+    private fun List<Statement>.filterByAccount(selectedAccountIds: Set<Long>?): List<Statement> {
+        if (selectedAccountIds == null) return this
+        return filter {
+            it.account.id in selectedAccountIds || it.destinationAccount?.id in selectedAccountIds
+        }
+    }
 }

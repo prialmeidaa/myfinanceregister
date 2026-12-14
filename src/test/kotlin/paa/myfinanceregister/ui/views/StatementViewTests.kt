@@ -4,6 +4,7 @@ import com.vaadin.flow.component.grid.Grid
 import com.vaadin.flow.component.dependency.CssImport
 import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import com.vaadin.flow.data.provider.Query
@@ -46,6 +47,13 @@ class StatementViewTests {
         assertThat(filterComponents.filterIsInstance<StatementMonthFilter>()).hasSize(1)
         assertThat(filterComponents.filterIsInstance<MultiSelectComboBox<*>>().map { it.label })
             .contains("Category", "Account")
+        assertThat(filterComponents.filterIsInstance<Checkbox>().single().label)
+            .isEqualTo("Include previous balance")
+        assertThat(filterComponents.filterIsInstance<Checkbox>().single().value).isTrue()
+        assertThat(filterComponents.filterIsInstance<Checkbox>().single().style.get("align-self"))
+            .isEqualTo("flex-end")
+        assertThat(filterComponents.filterIsInstance<Checkbox>().single().style.get("margin-bottom"))
+            .isEqualTo("8px")
     }
 
     @Test
@@ -180,7 +188,64 @@ class StatementViewTests {
         assertThat(grid.dataProvider.fetch(Query()).toList()
             .filter { it.totalType == StatementTotalType.DAILY }
             .map { it.amount })
-            .containsExactly(BigDecimal("-5.00"), BigDecimal("25.00"))
+            .containsExactly(BigDecimal("-5.00"), BigDecimal("225.00"))
+    }
+
+    @Test
+    fun previousBalanceIncludesEarlierMonthsDespiteCategoryFilterAndCanBeDisabled() {
+        val currentMonth = YearMonth.now()
+        val checking = Account(1, "Checking")
+        val otherAccount = Account(2, "Other")
+        val otherCategory = Category(1, "Other category")
+        val salaryCategory = Category(2, "Salary")
+        val statements = listOf(
+            statement(
+                currentMonth.minusMonths(1).atDay(20),
+                "Earlier purchase",
+                "100.00",
+                category = otherCategory,
+                account = checking
+            ),
+            statement(
+                currentMonth.minusMonths(1).atDay(21),
+                "Other account purchase",
+                "900.00",
+                category = otherCategory,
+                account = otherAccount
+            ),
+            statement(
+                currentMonth.atDay(5),
+                "Salary",
+                "50.00",
+                category = salaryCategory,
+                account = checking
+            )
+        )
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(statements)
+        val view = createView(service, categories = listOf(otherCategory, salaryCategory), accounts = listOf(checking, otherAccount))
+        val filters = view.children.toList().flatMap { it.children.toList() }
+        val categoryFilter = filters.filterIsInstance<MultiSelectComboBox<*>>()
+            .single { it.label == "Category" }
+        val accountFilter = filters.filterIsInstance<MultiSelectComboBox<*>>()
+            .single { it.label == "Account" }
+        val previousBalance = filters.filterIsInstance<Checkbox>().single()
+
+        @Suppress("UNCHECKED_CAST")
+        (categoryFilter as MultiSelectComboBox<Category>).value = setOf(salaryCategory)
+        @Suppress("UNCHECKED_CAST")
+        (accountFilter as MultiSelectComboBox<Account>).value = setOf(checking)
+
+        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val dailyBalance = {
+            grid.dataProvider.fetch(Query()).toList()
+                .single { it.totalType == StatementTotalType.DAILY }.amount
+        }
+        assertThat(dailyBalance()).isEqualByComparingTo("150.00")
+
+        previousBalance.value = false
+
+        assertThat(dailyBalance()).isEqualByComparingTo("50.00")
     }
 
     @Test

@@ -2,6 +2,7 @@ package paa.myfinanceregister.ui.views
 
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.button.ButtonVariant
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
 import com.vaadin.flow.component.dependency.CssImport
 import com.vaadin.flow.component.dialog.Dialog
@@ -54,6 +55,12 @@ class StatementView(
         setClearButtonVisible(true)
         addValueChangeListener { refreshGrid() }
     }
+    private val includePreviousBalance = Checkbox("Include previous balance").apply {
+        value = true
+        style.set("align-self", "flex-end")
+        style.set("margin-bottom", "8px")
+        addValueChangeListener { refreshGrid() }
+    }
 
     init {
         StatementGridStyling.configure(grid, ::toggleInlineEditor, ::confirmDelete)
@@ -78,7 +85,7 @@ class StatementView(
             setFlexGrow(1.0, title)
             addClassName("view-header")
         }
-        val filters = HorizontalLayout(monthFilter, categoryFilter, accountFilter).apply {
+        val filters = HorizontalLayout(monthFilter, categoryFilter, accountFilter, includePreviousBalance).apply {
             setWidthFull()
             setWrap(true)
             setAlignItems(FlexComponent.Alignment.CENTER)
@@ -155,7 +162,8 @@ class StatementView(
         grid.setItems(
             StatementGridRowFactory.create(
                 monthFilter.filter(filteredStatements),
-                selectedAccountIds.takeIf { it.isNotEmpty() }
+                selectedAccountIds.takeIf { it.isNotEmpty() },
+                statements.takeIf { includePreviousBalance.value }
             )
         )
     }

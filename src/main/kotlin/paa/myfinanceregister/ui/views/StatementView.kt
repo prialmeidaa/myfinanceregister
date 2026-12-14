@@ -23,7 +23,7 @@ import paa.myfinanceregister.services.StatementFormData
 import paa.myfinanceregister.services.StatementService
 import paa.myfinanceregister.ui.components.AppNotification
 import paa.myfinanceregister.ui.components.StatementFormDialog
-import paa.myfinanceregister.ui.components.StatementMonthFilter
+import paa.myfinanceregister.ui.components.StatementPeriodFilter
 import paa.myfinanceregister.ui.components.ViewTitle
 import paa.myfinanceregister.ui.layout.MainLayout
 
@@ -38,7 +38,7 @@ class StatementView(
     private val accountService: AccountService
 ) : VerticalLayout() {
     private val grid = Grid<StatementGridRow>()
-    private val monthFilter = StatementMonthFilter(::refreshGrid)
+    private val periodFilter = StatementPeriodFilter(::refreshGrid)
     private val categories = categoryService.findAll()
     private val accounts = accountService.findAll()
     private val categoryFilter = MultiSelectComboBox<Category>("Category").apply {
@@ -85,7 +85,7 @@ class StatementView(
             setFlexGrow(1.0, title)
             addClassName("view-header")
         }
-        val filters = HorizontalLayout(monthFilter, categoryFilter, accountFilter, includePreviousBalance).apply {
+        val filters = HorizontalLayout(periodFilter, categoryFilter, accountFilter, includePreviousBalance).apply {
             setWidthFull()
             setWrap(true)
             setAlignItems(FlexComponent.Alignment.CENTER)
@@ -156,12 +156,12 @@ class StatementView(
 
     private fun refreshGrid() {
         val statements = service.findAll()
-        monthFilter.updateMonths(statements)
+        periodFilter.updateOptions(statements)
         val selectedAccountIds = accountFilter.value.mapNotNull { it.id }.toSet()
         val filteredStatements = statements.filterByCategory().filterByAccount(selectedAccountIds)
         grid.setItems(
             StatementGridRowFactory.create(
-                monthFilter.filter(filteredStatements),
+                periodFilter.filter(filteredStatements),
                 selectedAccountIds.takeIf { it.isNotEmpty() },
                 statements.takeIf { includePreviousBalance.value }
             )

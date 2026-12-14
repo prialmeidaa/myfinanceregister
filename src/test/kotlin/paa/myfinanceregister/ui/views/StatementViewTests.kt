@@ -22,7 +22,7 @@ import paa.myfinanceregister.domain.model.StatementKind
 import paa.myfinanceregister.services.AccountService
 import paa.myfinanceregister.services.CategoryService
 import paa.myfinanceregister.services.StatementService
-import paa.myfinanceregister.ui.components.StatementMonthFilter
+import paa.myfinanceregister.ui.components.StatementPeriodFilter
 import paa.myfinanceregister.ui.components.ViewTitle
 import paa.myfinanceregister.ui.layout.MainLayout
 import java.math.BigDecimal
@@ -44,9 +44,12 @@ class StatementViewTests {
         assertThat(actionComponents.last()).isInstanceOf(Button::class.java)
         assertThat((actionComponents.last() as Button).text).isEqualTo("New statement")
         assertThat(actions.getFlexGrow(actionComponents.first())).isEqualTo(1.0)
-        assertThat(filterComponents.filterIsInstance<StatementMonthFilter>()).hasSize(1)
+        assertThat(filterComponents.filterIsInstance<StatementPeriodFilter>()).hasSize(1)
+        val periodFilters = filterComponents.filterIsInstance<StatementPeriodFilter>().single()
+            .children.toList().filterIsInstance<MultiSelectComboBox<*>>().map { it.label }
+        assertThat(periodFilters).containsExactly("Year", "Month")
         assertThat(filterComponents.filterIsInstance<MultiSelectComboBox<*>>().map { it.label })
-            .contains("Category", "Account")
+            .containsExactly("Category", "Account")
         assertThat(filterComponents.filterIsInstance<Checkbox>().single().label)
             .isEqualTo("Include previous balance")
         assertThat(filterComponents.filterIsInstance<Checkbox>().single().value).isTrue()
@@ -167,7 +170,7 @@ class StatementViewTests {
     }
 
     @Test
-    fun selectingMultipleMonthsFiltersStatementsToThoseMonths() {
+    fun selectingMultipleYearsAndMonthsFiltersStatementsToThosePeriods() {
         val statements = listOf(
             statement(LocalDate.of(2026, 10, 5), "October", "30.00"),
             statement(LocalDate.of(2026, 9, 5), "September", "200.00"),
@@ -176,11 +179,12 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(statements)
         val view = createView(service)
-        val monthFilter = view.children.toList()
+        val periodFilter = view.children.toList()
             .flatMap { it.children.toList() }
-            .filterIsInstance<StatementMonthFilter>()
+            .filterIsInstance<StatementPeriodFilter>()
             .single()
-        monthFilter.value = setOf(YearMonth.of(2026, 10), YearMonth.of(2026, 8))
+        periodFilter.yearFilter.value = setOf(2026)
+        periodFilter.monthFilter.value = setOf(10, 8)
         val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })

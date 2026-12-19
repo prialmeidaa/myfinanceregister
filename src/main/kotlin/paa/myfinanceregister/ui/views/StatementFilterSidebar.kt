@@ -1,11 +1,11 @@
 package paa.myfinanceregister.ui.views
 
-import com.vaadin.flow.component.checkbox.CheckboxGroup
 import com.vaadin.flow.component.html.H3
 import com.vaadin.flow.component.html.H4
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import paa.myfinanceregister.domain.model.Account
 import paa.myfinanceregister.domain.model.Category
+import java.math.BigDecimal
 
 internal class StatementFilterSidebar(
     categories: List<Category>,
@@ -13,12 +13,7 @@ internal class StatementFilterSidebar(
     onSelectionChanged: () -> Unit
 ) : VerticalLayout() {
     internal val categoryFilter = CategoryTreeFilter(categories, onSelectionChanged)
-    internal val availableAccounts = accounts.filter { it.active }
-    internal val accountFilter = CheckboxGroup<Account>("Accounts").apply {
-        setItems(availableAccounts)
-        setItemLabelGenerator { it.description }
-        addValueChangeListener { onSelectionChanged() }
-    }
+    internal val accountFilter = AccountBalanceFilter(accounts, onSelectionChanged)
 
     init {
         addClassName("statement-filter-sidebar")
@@ -26,13 +21,18 @@ internal class StatementFilterSidebar(
         setSpacing(false)
         add(
             H3("Filters"),
+            H4("Accounts"),
+            accountFilter,
             H4("Categories"),
-            categoryFilter,
-            accountFilter
+            categoryFilter
         )
     }
 
     fun selectedCategoryIds(): Set<Long> = categoryFilter.selectedCategoryIds()
 
-    fun selectedAccountIds(): Set<Long> = accountFilter.value.mapNotNull { it.id }.toSet()
+    fun selectedAccountIds(): Set<Long> = accountFilter.selectedAccountIds()
+
+    fun updateAccountBalances(balances: Map<Long, BigDecimal>) {
+        accountFilter.updateBalances(balances)
+    }
 }

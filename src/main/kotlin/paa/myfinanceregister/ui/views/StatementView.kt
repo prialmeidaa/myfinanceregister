@@ -18,6 +18,7 @@ import paa.myfinanceregister.domain.model.Category
 import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.services.AccountService
 import paa.myfinanceregister.services.CategoryService
+import paa.myfinanceregister.services.HomeSummaryService
 import paa.myfinanceregister.services.StatementFormData
 import paa.myfinanceregister.services.StatementService
 import paa.myfinanceregister.ui.components.AppNotification
@@ -25,6 +26,7 @@ import paa.myfinanceregister.ui.components.StatementFormDialog
 import paa.myfinanceregister.ui.components.StatementPeriodFilter
 import paa.myfinanceregister.ui.components.ViewTitle
 import paa.myfinanceregister.ui.layout.MainLayout
+import java.time.LocalDate
 
 @Route(value = "statement", layout = MainLayout::class)
 @PageTitle("Statement")
@@ -34,7 +36,8 @@ import paa.myfinanceregister.ui.layout.MainLayout
 class StatementView(
     private val service: StatementService,
     private val categoryService: CategoryService,
-    private val accountService: AccountService
+    private val accountService: AccountService,
+    private val homeSummaryService: HomeSummaryService
 ) : VerticalLayout() {
     private val grid = Grid<StatementGridRow>()
     private val periodFilter = StatementPeriodFilter(::refreshGrid)
@@ -152,6 +155,9 @@ class StatementView(
 
     private fun refreshGrid() {
         val statements = service.findAll()
+        filterSidebar.updateAccountBalances(
+            homeSummaryService.calculateAccountBalancesById(accounts, statements, LocalDate.now())
+        )
         periodFilter.updateOptions(statements)
         val selectedCategoryIds = filterSidebar.selectedCategoryIds()
         val selectedAccountIds = filterSidebar.selectedAccountIds()

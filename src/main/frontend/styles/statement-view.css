@@ -150,8 +150,32 @@ vaadin-details.statement-inline-editor-schedule-options vaadin-details-summary {
   font-size: 0.875rem;
 }
 
-.statement-filter-sidebar vaadin-checkbox-group {
+.statement-account-filter {
   width: 100%;
+}
+
+.statement-account-filter vaadin-checkbox {
+  width: 100%;
+}
+
+.statement-account-checkbox-label {
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.statement-account-checkbox-label > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.statement-account-balance {
+  color: var(--vaadin-text-color-secondary);
+  cursor: help;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.15em;
+  white-space: nowrap;
 }
 
 .statement-category-tree {

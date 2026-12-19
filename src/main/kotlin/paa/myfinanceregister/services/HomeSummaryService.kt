@@ -52,13 +52,22 @@ class HomeSummaryService(
         statements: List<Statement>,
         today: LocalDate
     ): List<AccountBalanceSummary> {
+        val balances = calculateAccountBalancesById(accounts, statements, today)
+        return accounts.filter { it.active }.map { account ->
+            AccountBalanceSummary(account.description, balances.getValue(requireNotNull(account.id)))
+        }
+    }
+
+    internal fun calculateAccountBalancesById(
+        accounts: List<Account>,
+        statements: List<Statement>,
+        today: LocalDate
+    ): Map<Long, BigDecimal> {
         val balances = accounts.associate { requireNotNull(it.id) to BigDecimal.ZERO }.toMutableMap()
         statements.filter { !it.date.isAfter(today) }.forEach { statement ->
             statement.applyToBalances(balances)
         }
-        return accounts.filter { it.active }.map { account ->
-            AccountBalanceSummary(account.description, balances.getValue(requireNotNull(account.id)))
-        }
+        return balances
     }
 
     private fun Statement.applyToBalances(balances: MutableMap<Long, BigDecimal>) {

@@ -11,9 +11,9 @@ class StatementFilterSidebarTests {
         val inactive = Account(2, "Closed", active = false)
         val sidebar = StatementFilterSidebar(emptyList(), listOf(active, inactive)) {}
 
-        assertThat(sidebar.availableAccounts).containsExactly(active)
+        assertThat(sidebar.accountFilter.availableAccounts).containsExactly(active)
 
-        sidebar.accountFilter.value = setOf(active)
+        sidebar.accountFilter.checkboxFor(1).value = true
 
         assertThat(sidebar.selectedAccountIds()).containsExactly(1)
     }

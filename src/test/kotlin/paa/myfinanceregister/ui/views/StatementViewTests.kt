@@ -7,6 +7,7 @@ import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
 import com.vaadin.flow.component.Component
+import com.vaadin.flow.component.html.H4
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.data.provider.Query
@@ -21,15 +22,20 @@ import paa.myfinanceregister.domain.model.Account
 import paa.myfinanceregister.domain.model.Category
 import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.domain.model.StatementKind
+import paa.myfinanceregister.domain.repository.AccountRepository
+import paa.myfinanceregister.domain.repository.StatementRepository
 import paa.myfinanceregister.services.AccountService
 import paa.myfinanceregister.services.CategoryService
+import paa.myfinanceregister.services.HomeSummaryService
 import paa.myfinanceregister.services.StatementService
 import paa.myfinanceregister.ui.components.StatementPeriodFilter
 import paa.myfinanceregister.ui.components.ViewTitle
 import paa.myfinanceregister.ui.layout.MainLayout
 import java.math.BigDecimal
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 class StatementViewTests {
     @Test
@@ -56,7 +62,8 @@ class StatementViewTests {
             .filterIsInstance<StatementPeriodFilter>().single()
             .children.toList().filterIsInstance<MultiSelectComboBox<*>>().map { it.label }
         assertThat(periodFilters).containsExactly("Year", "Month")
-        assertThat(sidebar.accountFilter.label).isEqualTo("Accounts")
+        assertThat(sidebar.children.toList().filterIsInstance<H4>().map { it.text })
+            .containsExactly("Accounts", "Categories")
         val previousBalance = periodControls.children.toList()
             .filterIsInstance<Checkbox>().single()
         assertThat(previousBalance.label)
@@ -144,15 +151,43 @@ class StatementViewTests {
         val view = createView(service, accounts = listOf(checking, savings, otherAccount))
         val filter = filterSidebar(view).accountFilter
 
-        assertThat(filter.value).isEmpty()
+        assertThat(filter.selectedAccountIds()).isEmpty()
         val grid = grid(view)
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactlyElementsOf(listOf(transfer, other))
 
-        filter.value = setOf(savings, otherAccount)
+        filter.checkboxFor(requireNotNull(savings.id)).value = true
+        filter.checkboxFor(requireNotNull(otherAccount.id)).value = true
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactly(transfer, other)
+    }
+
+    @Test
+    fun accountFilterShowsBalanceThroughTodayIncludingPreviousStatements() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val today = LocalDate.now()
+        val transfer = statement(today, "Transfer", "40.00", account = checking).apply {
+            kind = StatementKind.TRANSFER
+            destinationAccount = savings
+        }
+        val statements = listOf(
+            statement(today.minusDays(2), "Income", "100.00", account = checking)
+                .apply { kind = StatementKind.INCOME },
+            statement(today.minusDays(1), "Expense", "-25.00", account = checking)
+                .apply { kind = StatementKind.EXPENSE },
+            transfer,
+            statement(today.plusDays(1), "Future", "500.00", account = checking)
+                .apply { kind = StatementKind.INCOME }
+        )
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(statements)
+        val accountFilter = filterSidebar(createView(service, accounts = listOf(checking, savings)))
+            .accountFilter
+
+        assertThat(accountFilter.balanceLabelFor(1).text).isEqualTo(formatCurrency(BigDecimal("35.00")))
+        assertThat(accountFilter.balanceLabelFor(2).text).isEqualTo(formatCurrency(BigDecimal("40.00")))
     }
 
     @Test
@@ -168,7 +203,7 @@ class StatementViewTests {
         val view = createView(service, accounts = listOf(checking, savings))
         val accountFilter = filterSidebar(view).accountFilter
 
-        accountFilter.value = setOf(savings)
+        accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
 
         val rows = grid(view).dataProvider.fetch(Query()).toList()
         assertThat(rows.filter { it.totalType == null }.map { it.account }).containsExactly("Savings")
@@ -234,7 +269,7 @@ class StatementViewTests {
         val view = createView(service, categories = listOf(otherCategory, salaryCategory), accounts = listOf(checking, otherAccount))
         val filterSidebar = filterSidebar(view)
         filterSidebar.categoryFilter.checkboxFor(requireNotNull(salaryCategory.id)).value = true
-        filterSidebar.accountFilter.value = setOf(checking)
+        filterSidebar.accountFilter.checkboxFor(requireNotNull(checking.id)).value = true
         val previousBalance = view.walkChildren().filterIsInstance<Checkbox>()
             .single { it.label == "Include previous balance" }
         val grid = grid(view)
@@ -363,14 +398,20 @@ class StatementViewTests {
     private fun createView(
         service: StatementService,
         categories: List<Category> = emptyList(),
-        accounts: List<Account> = emptyList()
+        accounts: List<Account> = listOf(Account(1, "Checking"))
     ): StatementView {
         val categoryService = Mockito.mock(CategoryService::class.java)
         val accountService = Mockito.mock(AccountService::class.java)
         Mockito.`when`(categoryService.findAll()).thenReturn(categories)
         Mockito.`when`(accountService.findAll()).thenReturn(accounts)
-        return StatementView(service, categoryService, accountService)
+        val statementRepository = Mockito.mock(StatementRepository::class.java)
+        val accountRepository = Mockito.mock(AccountRepository::class.java)
+        val homeSummaryService = HomeSummaryService(statementRepository, accountRepository)
+        return StatementView(service, categoryService, accountService, homeSummaryService)
     }
+
+    private fun formatCurrency(amount: BigDecimal): String =
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")).format(amount)
 
     private fun filterSidebar(view: StatementView): StatementFilterSidebar =
         view.walkChildren().filterIsInstance<StatementFilterSidebar>().single()

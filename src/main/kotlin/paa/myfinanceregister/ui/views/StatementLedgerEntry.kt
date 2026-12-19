@@ -45,7 +45,8 @@ internal object StatementLedgerEntryFactory {
                     "Transfer",
                     transferAmount,
                     destinationStatement,
-                    this@toTransferEntries.consolidated
+                    this@toTransferEntries.consolidated,
+                    this@toTransferEntries
                 ))
             }
         }
@@ -56,7 +57,8 @@ internal object StatementLedgerEntryFactory {
         categoryDescription: String,
         amount: BigDecimal,
         statement: Statement?,
-        consolidated: Boolean = statement?.consolidated == true
+        consolidated: Boolean = statement?.consolidated == true,
+        consolidationTarget: Statement? = statement
     ) = StatementLedgerEntry(
         date,
         StatementGridRow(
@@ -66,7 +68,8 @@ internal object StatementLedgerEntryFactory {
             account.description,
             amount,
             statement,
-            consolidated = consolidated
+            consolidated = consolidated,
+            consolidationTarget = consolidationTarget
         )
     )
 

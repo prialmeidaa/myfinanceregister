@@ -70,7 +70,8 @@ class StatementGridDetailsTests {
         StatementGridStyling.configure(
             grid,
             { selected -> grid.setDetailsVisible(selected, !grid.isDetailsVisible(selected)) },
-            {}
+            {},
+            { true }
         )
         val renderer = grid.columns.first().renderer as ComponentRenderer<HorizontalLayout, StatementGridRow>
         val editButton = renderer.createComponent(row).children.toList().filterIsInstance<Button>().first()

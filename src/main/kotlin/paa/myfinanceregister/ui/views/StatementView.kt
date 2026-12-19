@@ -50,7 +50,12 @@ class StatementView(
     }
 
     init {
-        StatementGridStyling.configure(grid, ::toggleInlineEditor, ::confirmDelete)
+        StatementGridStyling.configure(
+            grid,
+            ::toggleInlineEditor,
+            ::confirmDelete,
+            ::consolidateStatement
+        )
         StatementGridDetails.configure(
             grid,
             StatementGridDetailsConfiguration(
@@ -117,6 +122,18 @@ class StatementView(
             false
         } catch (exception: NoSuchElementException) {
             AppNotification.show(exception.message ?: "Statement reference not found")
+            false
+        }
+    }
+
+    private fun consolidateStatement(statement: Statement): Boolean {
+        return try {
+            service.consolidate(requireNotNull(statement.id))
+            refreshGrid()
+            AppNotification.show("Statement consolidated")
+            true
+        } catch (exception: NoSuchElementException) {
+            AppNotification.show(exception.message ?: "Statement not found")
             false
         }
     }

@@ -17,7 +17,8 @@ data class StatementGridRow(
     val amount: BigDecimal,
     val statement: Statement? = null,
     val totalType: StatementTotalType? = null,
-    val consolidated: Boolean = false
+    val consolidated: Boolean = false,
+    val consolidationTarget: Statement? = statement
 )
 
 enum class StatementTotalType {

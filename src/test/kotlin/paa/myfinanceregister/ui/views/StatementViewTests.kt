@@ -347,6 +347,30 @@ class StatementViewTests {
     }
 
     @Test
+    fun consolidationCheckboxSavesImmediatelyAndRefreshesTheGrid() {
+        val statement = statement(YearMonth.now().atDay(5), "Purchase").apply { id = 1 }
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(listOf(statement))
+        Mockito.`when`(service.consolidate(1)).thenAnswer {
+            statement.consolidated = true
+            statement
+        }
+        val grid = grid(createView(service))
+        val row = grid.dataProvider.fetch(Query()).toList().first { it.totalType == null }
+        val renderer = grid.columns.first().renderer as ComponentRenderer<HorizontalLayout, StatementGridRow>
+        val checkbox = renderer.createComponent(row).children.toList()
+            .filterIsInstance<Checkbox>().single()
+
+        Mockito.mockStatic(Notification::class.java).use {
+            checkbox.value = true
+
+            Mockito.verify(service).consolidate(1)
+            assertThat(grid.dataProvider.fetch(Query()).toList().first { it.totalType == null }.consolidated)
+                .isTrue()
+        }
+    }
+
+    @Test
     fun gridFormatsDatesAndAmountsForBrazilianLocale() {
         val statement = statement(LocalDate.of(2026, 10, 5), "Purchase", "1234.50")
         val rows = StatementGridRowFactory.create(listOf(statement))

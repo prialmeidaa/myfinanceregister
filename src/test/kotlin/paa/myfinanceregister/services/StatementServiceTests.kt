@@ -102,6 +102,18 @@ class StatementServiceTests {
     }
 
     @Test
+    fun consolidateMarksAndPersistsAnExistingStatement() {
+        val statement = Statement(5, description = "Lunch")
+        Mockito.`when`(statementRepository.findById(5)).thenReturn(Optional.of(statement))
+        Mockito.`when`(statementRepository.save(statement)).thenReturn(statement)
+
+        val consolidated = service.consolidate(5)
+
+        assertThat(consolidated.consolidated).isTrue()
+        Mockito.verify(statementRepository).save(statement)
+    }
+
+    @Test
     fun saveTransferWithoutCategoryStoresOriginAndDestinationAccounts() {
         prepareReferences()
         val destination = Account(3, "Savings")

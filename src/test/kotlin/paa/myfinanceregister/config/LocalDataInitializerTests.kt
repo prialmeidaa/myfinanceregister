@@ -33,6 +33,10 @@ class LocalDataInitializerTests @Autowired constructor(
         assertThat(statements).allMatch { it.kind != null }
         assertThat(statements.count { it.kind == StatementKind.EXPENSE && it.amount.signum() < 0 })
             .isGreaterThanOrEqualTo(2)
+        assertThat(statements.filter { it.date.isBefore(java.time.LocalDate.now()) })
+            .allMatch { it.consolidated }
+        assertThat(statements.filter { it.date.isEqual(java.time.LocalDate.now()) })
+            .allMatch { !it.consolidated }
         assertThat(statementMonths).hasSizeGreaterThanOrEqualTo(3)
         assertThat(statementMonths.max()).isEqualTo(YearMonth.now())
         val summary = homeSummaryService.getSummary()

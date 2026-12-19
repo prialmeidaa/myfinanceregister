@@ -18,7 +18,8 @@ data class StatementFormData(
     val installmentCount: Int? = null,
     val updateFuture: Boolean = false,
     val kind: StatementKind = StatementKind.EXPENSE,
-    val destinationAccountId: Long? = null
+    val destinationAccountId: Long? = null,
+    val consolidated: Boolean = false
 )
 
 internal data class ValidatedStatement(
@@ -28,5 +29,6 @@ internal data class ValidatedStatement(
     val account: Account,
     val destinationAccount: Account?,
     val amount: BigDecimal,
-    val kind: StatementKind
+    val kind: StatementKind,
+    val consolidated: Boolean
 )

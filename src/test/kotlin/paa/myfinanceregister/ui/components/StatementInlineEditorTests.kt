@@ -2,6 +2,7 @@ package paa.myfinanceregister.ui.components
 
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.combobox.ComboBox
 import com.vaadin.flow.component.datepicker.DatePicker
 import com.vaadin.flow.component.details.Details
@@ -124,6 +125,25 @@ class StatementInlineEditorTests {
             .single { it.label == "Schedule" }
 
         assertThat(typeField.value).isEqualTo(StatementTransactionType.SINGLE)
+    }
+
+    @Test
+    fun inlineEditorShowsAndSubmitsConsolidatedStatus() {
+        var submittedData: StatementFormData? = null
+        val statement = statement().apply { consolidated = true }
+        val editor = StatementInlineEditor(
+            emptyList(),
+            emptyList(),
+            statement,
+            { _, data -> submittedData = data; false },
+            {}
+        )
+        val checkbox = descendants(editor).filterIsInstance<Checkbox>().single()
+
+        assertThat(checkbox.value).isTrue()
+        checkbox.value = false
+        descendants(editor).filterIsInstance<Button>().single { it.text == "Save" }.click()
+        assertThat(submittedData?.consolidated).isFalse()
     }
 
     @Test

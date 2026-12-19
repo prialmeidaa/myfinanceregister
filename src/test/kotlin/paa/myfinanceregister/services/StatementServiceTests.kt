@@ -91,6 +91,17 @@ class StatementServiceTests {
     }
 
     @Test
+    fun saveStoresConsolidatedStatus() {
+        prepareReferences()
+        Mockito.`when`(statementRepository.save(Mockito.any(Statement::class.java)))
+            .thenAnswer { it.arguments[0] }
+
+        val saved = service.save(null, data.copy(consolidated = true))
+
+        assertThat(saved.consolidated).isTrue()
+    }
+
+    @Test
     fun saveTransferWithoutCategoryStoresOriginAndDestinationAccounts() {
         prepareReferences()
         val destination = Account(3, "Savings")

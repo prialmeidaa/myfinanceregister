@@ -32,6 +32,27 @@ class StatementGridStylingTests {
     }
 
     @Test
+    fun consolidatedRowsAndStatusGetDistinctPartsAndText() {
+        val consolidated = Statement(
+            date = LocalDate.of(2026, 10, 5),
+            description = "Lunch",
+            account = Account(1, "Checking"),
+            amount = BigDecimal("10.00"),
+            consolidated = true
+        )
+        val row = StatementGridRow(
+            "", "", "", "", BigDecimal("10.00"),
+            statement = consolidated,
+            consolidated = true
+        )
+
+        assertThat(StatementGridStyling.statusText(row)).isEqualTo("Consolidated")
+        assertThat(StatementGridStyling.statusCellParts(row))
+            .isEqualTo("statement-consolidated-status")
+        assertThat(StatementGridStyling.rowParts(row)).isEqualTo("statement-consolidated")
+    }
+
+    @Test
     fun actionsAreFirstColumnAndUseAccessibleIconOnlyButtons() {
         val statement = Statement(
             date = LocalDate.of(2026, 10, 5),

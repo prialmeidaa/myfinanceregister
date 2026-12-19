@@ -54,7 +54,9 @@ class Statement(
     @Column(length = MAX_SERIES_ID_LENGTH)
     var seriesId: String? = null,
     var seriesIndex: Int? = null,
-    var seriesCount: Int? = null
+    var seriesCount: Int? = null,
+    @Column(nullable = false)
+    var consolidated: Boolean = false
 ) {
     companion object {
         const val MAX_DESCRIPTION_LENGTH = 100

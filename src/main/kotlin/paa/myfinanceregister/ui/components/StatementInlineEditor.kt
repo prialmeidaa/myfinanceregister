@@ -2,6 +2,7 @@ package paa.myfinanceregister.ui.components
 
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.button.ButtonVariant
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.datepicker.DatePicker
 import com.vaadin.flow.component.details.Details
 import com.vaadin.flow.component.details.DetailsVariant
@@ -44,6 +45,9 @@ class StatementInlineEditor(
         width = "12rem"
     }
     private val scheduleFields = StatementScheduleFields(statement, amountField)
+    private val consolidatedField = Checkbox("Consolidated").apply {
+        value = statement.consolidated
+    }
     private val kindHeader = HorizontalLayout(financialFields.kindField).apply {
         setWidthFull()
         addClassName("statement-inline-editor-kind-header")
@@ -90,6 +94,7 @@ class StatementInlineEditor(
             primaryFields,
             financialFieldsRow,
             scheduleOptions,
+            consolidatedField,
             actions
         )
         setWidthFull()
@@ -117,7 +122,8 @@ class StatementInlineEditor(
             schedule.installmentNumber,
             schedule.installmentCount,
             kind = financial.kind,
-            destinationAccountId = financial.destinationAccountId
+            destinationAccountId = financial.destinationAccountId,
+            consolidated = consolidatedField.value
         )
         StatementSaveConfirmation.submit(statement, data, { onSave(statement.id, it) }) { onCancel() }
     }

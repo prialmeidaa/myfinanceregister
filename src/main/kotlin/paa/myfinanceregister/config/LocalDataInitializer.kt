@@ -40,7 +40,9 @@ class LocalDataInitializer(
                 category = requireNotNull(categories[seed.category]),
                 account = requireNotNull(accounts[seed.account]),
                 amount = BigDecimal(seed.amount),
-                kind = seed.kind
+                kind = seed.kind,
+                consolidated = YearMonth.now().minusMonths(seed.monthsAgo).atDay(seed.day)
+                    .isBefore(LocalDate.now())
             )
         })
     }

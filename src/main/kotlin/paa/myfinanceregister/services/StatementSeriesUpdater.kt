@@ -57,6 +57,7 @@ internal class StatementSeriesUpdater(private val repository: StatementRepositor
         statement.destinationAccount = data.destinationAccount
         statement.amount = data.amount
         statement.kind = data.kind
+        statement.consolidated = data.consolidated
     }
 
     private fun clearSeries(statement: Statement) {

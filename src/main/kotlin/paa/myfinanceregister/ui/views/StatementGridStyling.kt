@@ -31,6 +31,12 @@ internal object StatementGridStyling {
             .setWidth(AMOUNT_COLUMN_WIDTH)
             .setFlexGrow(0)
             .setPartNameGenerator(::amountCellParts)
+        grid.addColumn(::statusText)
+            .setHeader("Status")
+            .setWidth(STATUS_COLUMN_WIDTH)
+            .setFlexGrow(0)
+            .setPartNameGenerator(::statusCellParts)
+        grid.setPartNameGenerator(::rowParts)
         grid.setSizeFull()
     }
 
@@ -63,17 +69,42 @@ internal object StatementGridStyling {
             1 -> "statement-amount-positive"
             else -> "statement-amount-neutral"
         }
-        return listOfNotNull(totalCellPart(row), amountPart).joinToString(" ")
+        return listOfNotNull(
+            totalCellPart(row),
+            amountPart,
+            consolidatedCellPart(row)
+        ).joinToString(" ")
     }
 
     fun accountCellParts(row: StatementGridRow): String =
         listOfNotNull(
             totalCellPart(row),
-            if (row.totalType == StatementTotalType.DAILY) "statement-total-label" else null
+            if (row.totalType == StatementTotalType.DAILY) "statement-total-label" else null,
+            consolidatedCellPart(row)
         ).joinToString(" ")
 
+    fun statusText(row: StatementGridRow): String =
+        if (row.statement == null) "" else if (row.consolidated) "Consolidated" else "Pending"
+
+    fun statusCellParts(row: StatementGridRow): String =
+        listOfNotNull(
+            totalCellPart(row),
+            if (row.statement == null) null
+            else if (row.consolidated) "statement-consolidated-status"
+            else "statement-pending-status"
+        ).joinToString(" ")
+
+    fun rowParts(row: StatementGridRow): String? =
+        if (row.statement != null && row.consolidated) "statement-consolidated" else null
+
+    private fun consolidatedCellPart(row: StatementGridRow): String? =
+        if (row.consolidated) "statement-consolidated" else null
+
     private fun Grid.Column<StatementGridRow>.addTotalPart(): Grid.Column<StatementGridRow> =
-        setPartNameGenerator { row -> totalCellPart(row) }
+        setPartNameGenerator { row ->
+            listOfNotNull(totalCellPart(row), consolidatedCellPart(row)).joinToString(" ")
+                .ifEmpty { null }
+        }
 
     private fun totalCellPart(row: StatementGridRow): String? =
         when (row.totalType) {
@@ -85,4 +116,5 @@ internal object StatementGridStyling {
     private const val ACTIONS_COLUMN_WIDTH = "100px"
     private const val DATE_COLUMN_WIDTH = "120px"
     private const val AMOUNT_COLUMN_WIDTH = "140px"
+    private const val STATUS_COLUMN_WIDTH = "120px"
 }

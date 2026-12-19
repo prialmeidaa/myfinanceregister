@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS statement (
     series_id VARCHAR(36),
     series_index INTEGER,
     series_count INTEGER,
+    consolidated BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_statement_category
         FOREIGN KEY (category_id) REFERENCES category (id),
     CONSTRAINT fk_statement_account

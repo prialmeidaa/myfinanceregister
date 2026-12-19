@@ -22,6 +22,21 @@ vaadin-grid::part(statement-amount-neutral) {
   color: var(--vaadin-text-color-secondary);
 }
 
+vaadin-grid::part(statement-consolidated) {
+  --vaadin-grid-cell-background: rgba(127, 127, 127, 0.08);
+  color: var(--vaadin-text-color-secondary);
+}
+
+vaadin-grid::part(statement-consolidated-status) {
+  color: var(--lumo-secondary-text-color);
+  font-weight: var(--aura-font-weight-semibold);
+}
+
+vaadin-grid::part(statement-pending-status) {
+  color: var(--lumo-primary-text-color);
+  font-weight: var(--aura-font-weight-semibold);
+}
+
 .statement-inline-editor {
   box-sizing: border-box;
   padding: 1.25rem 2rem;

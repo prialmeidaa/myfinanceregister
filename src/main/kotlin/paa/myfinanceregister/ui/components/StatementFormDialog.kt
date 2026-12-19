@@ -1,6 +1,7 @@
 package paa.myfinanceregister.ui.components
 
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.datepicker.DatePicker
 import com.vaadin.flow.component.dialog.Dialog
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
@@ -43,6 +44,9 @@ class StatementFormDialog(
         value = statement?.amount
     }
     private val scheduleFields = StatementScheduleFields(statement, amountField)
+    private val consolidatedField = Checkbox("Consolidated").apply {
+        value = statement?.consolidated ?: false
+    }
 
     init {
         headerTitle = if (statement == null) "New statement" else "Edit statement"
@@ -53,6 +57,7 @@ class StatementFormDialog(
                 financialFields,
                 amountField,
                 scheduleFields,
+                consolidatedField,
                 HorizontalLayout(
                     Button("Cancel") { close() },
                     Button("Save") { save(statement) }
@@ -74,7 +79,8 @@ class StatementFormDialog(
             schedule.installmentNumber,
             schedule.installmentCount,
             kind = financial.kind,
-            destinationAccountId = financial.destinationAccountId
+            destinationAccountId = financial.destinationAccountId,
+            consolidated = consolidatedField.value
         )
         StatementSaveConfirmation.submit(statement, data, { onSave(statement?.id, it) }) { close() }
     }

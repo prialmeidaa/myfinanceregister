@@ -35,4 +35,11 @@ class StatementTests {
         assertThat(statement.account).isSameAs(account)
         assertThat(statement.amount).isEqualByComparingTo("25.50")
     }
+
+    @Test
+    fun statementIsPendingByDefault() {
+        val statement = Statement()
+
+        assertThat(statement.consolidated).isFalse()
+    }
 }

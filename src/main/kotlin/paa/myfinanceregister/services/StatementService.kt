@@ -46,7 +46,14 @@ class StatementService(
             .orElseThrow { NoSuchElementException("Account $accountId not found") }
         val signedAmount = if (data.kind == StatementKind.EXPENSE) amount.negate() else amount
         return ValidatedStatement(
-            date, description, category, account, destinationAccount, signedAmount, data.kind
+            date,
+            description,
+            category,
+            account,
+            destinationAccount,
+            signedAmount,
+            data.kind,
+            data.consolidated
         )
     }
 

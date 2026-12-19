@@ -2,6 +2,7 @@ package paa.myfinanceregister.ui.components
 
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.combobox.ComboBox
 import com.vaadin.flow.component.datepicker.DatePicker
 import com.vaadin.flow.component.textfield.BigDecimalField
@@ -123,6 +124,26 @@ class StatementFormDialogTests {
         assertThat(submittedData?.categoryId).isEqualTo(1)
         assertThat(submittedData?.accountId).isEqualTo(2)
         assertThat(submittedData?.amount).isEqualByComparingTo("18.25")
+    }
+
+    @Test
+    fun saveSubmitsConsolidatedStatus() {
+        var submittedData: StatementFormData? = null
+        val dialog = StatementFormDialog(emptyList(), emptyList(), null) { _, data ->
+            submittedData = data
+            false
+        }
+        val components = descendants(dialog)
+        val checkbox = components.filterIsInstance<Checkbox>().single()
+
+        checkbox.value = true
+        assertThat(submittedData).isNull()
+        components.filterIsInstance<DatePicker>().single().value = LocalDate.now()
+        components.filterIsInstance<TextField>().single().value = "Lunch"
+        components.filterIsInstance<BigDecimalField>().single().value = BigDecimal("10.00")
+        components.filterIsInstance<Button>().single { it.text == "Save" }.click()
+
+        assertThat(submittedData?.consolidated).isTrue()
     }
 
     @Test

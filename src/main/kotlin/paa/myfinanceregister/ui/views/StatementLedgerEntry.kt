@@ -30,11 +30,23 @@ internal object StatementLedgerEntryFactory {
         val originSelected = account.isSelectedIn(selectedAccountIds)
         return buildList {
             if (originSelected) {
-                add(toLedgerEntry(account, "Transfer", transferAmount.negate(), this@toTransferEntries))
+                add(toLedgerEntry(
+                    account,
+                    "Transfer",
+                    transferAmount.negate(),
+                    this@toTransferEntries,
+                    this@toTransferEntries.consolidated
+                ))
             }
             if (destination.isSelectedIn(selectedAccountIds)) {
                 val destinationStatement = if (originSelected) null else this@toTransferEntries
-                add(toLedgerEntry(destination, "Transfer", transferAmount, destinationStatement))
+                add(toLedgerEntry(
+                    destination,
+                    "Transfer",
+                    transferAmount,
+                    destinationStatement,
+                    this@toTransferEntries.consolidated
+                ))
             }
         }
     }
@@ -43,7 +55,8 @@ internal object StatementLedgerEntryFactory {
         account: Account,
         categoryDescription: String,
         amount: BigDecimal,
-        statement: Statement?
+        statement: Statement?,
+        consolidated: Boolean = statement?.consolidated == true
     ) = StatementLedgerEntry(
         date,
         StatementGridRow(
@@ -52,7 +65,8 @@ internal object StatementLedgerEntryFactory {
             categoryDescription,
             account.description,
             amount,
-            statement
+            statement,
+            consolidated = consolidated
         )
     )
 

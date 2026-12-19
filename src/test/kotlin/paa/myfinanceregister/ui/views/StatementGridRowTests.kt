@@ -28,4 +28,22 @@ class StatementGridRowTests {
         assertThat(rows.single { it.totalType == StatementTotalType.DAILY }.amount)
             .isEqualByComparingTo("-50.00")
     }
+
+    @Test
+    fun consolidatedTransferMarksBothAccountRows() {
+        val transfer = Statement(
+            date = LocalDate.of(2026, 10, 5),
+            description = "Savings",
+            account = Account(1, "Checking"),
+            destinationAccount = Account(2, "Savings"),
+            amount = BigDecimal("50.00"),
+            kind = StatementKind.TRANSFER,
+            consolidated = true
+        )
+
+        val rows = StatementGridRowFactory.create(listOf(transfer))
+
+        assertThat(rows.filter { it.totalType == null }.map { it.consolidated })
+            .containsExactly(true, true)
+    }
 }

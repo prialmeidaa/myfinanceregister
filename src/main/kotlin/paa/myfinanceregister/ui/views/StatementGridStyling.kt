@@ -72,7 +72,7 @@ internal object StatementGridStyling {
         return listOfNotNull(
             totalCellPart(row),
             amountPart,
-            consolidatedCellPart(row)
+            transactionStateCellPart(row)
         ).joinToString(" ")
     }
 
@@ -80,7 +80,7 @@ internal object StatementGridStyling {
         listOfNotNull(
             totalCellPart(row),
             if (row.totalType == StatementTotalType.DAILY) "statement-total-label" else null,
-            consolidatedCellPart(row)
+            transactionStateCellPart(row)
         ).joinToString(" ")
 
     fun statusText(row: StatementGridRow): String =
@@ -91,18 +91,21 @@ internal object StatementGridStyling {
             totalCellPart(row),
             if (row.statement == null) null
             else if (row.consolidated) "statement-consolidated-status"
-            else "statement-pending-status"
+            else "statement-pending-status",
+            transactionStateCellPart(row)
         ).joinToString(" ")
 
     fun rowParts(row: StatementGridRow): String? =
-        if (row.statement != null && row.consolidated) "statement-consolidated" else null
+        transactionStateCellPart(row)
 
-    private fun consolidatedCellPart(row: StatementGridRow): String? =
-        if (row.consolidated) "statement-consolidated" else null
+    private fun transactionStateCellPart(row: StatementGridRow): String? {
+        if (row.totalType != null) return null
+        return if (row.consolidated) "statement-consolidated" else "statement-pending"
+    }
 
     private fun Grid.Column<StatementGridRow>.addTotalPart(): Grid.Column<StatementGridRow> =
         setPartNameGenerator { row ->
-            listOfNotNull(totalCellPart(row), consolidatedCellPart(row)).joinToString(" ")
+            listOfNotNull(totalCellPart(row), transactionStateCellPart(row)).joinToString(" ")
                 .ifEmpty { null }
         }
 

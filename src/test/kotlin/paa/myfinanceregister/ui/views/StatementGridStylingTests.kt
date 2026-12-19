@@ -48,8 +48,21 @@ class StatementGridStylingTests {
 
         assertThat(StatementGridStyling.statusText(row)).isEqualTo("Consolidated")
         assertThat(StatementGridStyling.statusCellParts(row))
-            .isEqualTo("statement-consolidated-status")
+            .isEqualTo("statement-consolidated-status statement-consolidated")
         assertThat(StatementGridStyling.rowParts(row)).isEqualTo("statement-consolidated")
+    }
+
+    @Test
+    fun pendingTransactionsUsePendingStylePartsWithoutChangingDailyTotals() {
+        val pendingRow = StatementGridRow("", "", "", "", BigDecimal.TEN)
+        val dailyTotal = pendingRow.copy(totalType = StatementTotalType.DAILY)
+
+        assertThat(StatementGridStyling.rowParts(pendingRow)).isEqualTo("statement-pending")
+        assertThat(StatementGridStyling.accountCellParts(pendingRow)).isEqualTo("statement-pending")
+        assertThat(StatementGridStyling.amountCellParts(pendingRow))
+            .contains("statement-pending")
+        assertThat(StatementGridStyling.statusCellParts(pendingRow)).isEqualTo("statement-pending")
+        assertThat(StatementGridStyling.rowParts(dailyTotal)).isNull()
     }
 
     @Test

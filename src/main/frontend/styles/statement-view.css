@@ -24,7 +24,13 @@ vaadin-grid::part(statement-amount-neutral) {
 
 vaadin-grid::part(statement-consolidated) {
   --vaadin-grid-cell-background: rgba(127, 127, 127, 0.08);
+  background: rgba(127, 127, 127, 0.08);
   color: var(--vaadin-text-color-secondary);
+}
+
+vaadin-grid::part(statement-pending) {
+  --vaadin-grid-cell-background: rgba(255, 0, 0, 0.08);
+  background: rgba(255, 0, 0, 0.08);
 }
 
 vaadin-grid::part(statement-consolidated-status) {

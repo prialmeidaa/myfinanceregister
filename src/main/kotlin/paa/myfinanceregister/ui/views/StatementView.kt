@@ -3,7 +3,6 @@ package paa.myfinanceregister.ui.views
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.button.ButtonVariant
 import com.vaadin.flow.component.checkbox.Checkbox
-import com.vaadin.flow.component.combobox.MultiSelectComboBox
 import com.vaadin.flow.component.dependency.CssImport
 import com.vaadin.flow.component.dialog.Dialog
 import com.vaadin.flow.component.grid.Grid
@@ -41,24 +40,9 @@ class StatementView(
     private val periodFilter = StatementPeriodFilter(::refreshGrid)
     private val categories = categoryService.findAll()
     private val accounts = accountService.findAll()
-    private val categoryFilter = MultiSelectComboBox<Category>("Category").apply {
-        setItems(categories)
-        setItemLabelGenerator { it.description }
-        placeholder = "All categories"
-        setClearButtonVisible(true)
-        addValueChangeListener { refreshGrid() }
-    }
-    private val accountFilter = MultiSelectComboBox<Account>("Account").apply {
-        setItems(accounts)
-        setItemLabelGenerator { it.description }
-        placeholder = "All accounts"
-        setClearButtonVisible(true)
-        addValueChangeListener { refreshGrid() }
-    }
+    private val filterSidebar = StatementFilterSidebar(categories, accounts, ::refreshGrid)
     private val includePreviousBalance = Checkbox("Include previous balance").apply {
         value = true
-        style.set("align-self", "flex-end")
-        style.set("margin-bottom", "8px")
         addValueChangeListener { refreshGrid() }
     }
 
@@ -85,12 +69,24 @@ class StatementView(
             setFlexGrow(1.0, title)
             addClassName("view-header")
         }
-        val filters = HorizontalLayout(periodFilter, categoryFilter, accountFilter, includePreviousBalance).apply {
+        val periodControls = HorizontalLayout(periodFilter, includePreviousBalance).apply {
+            addClassName("statement-period-controls")
             setWidthFull()
             setWrap(true)
             setAlignItems(FlexComponent.Alignment.CENTER)
         }
-        add(actions, filters, grid)
+        val statementContent = VerticalLayout(periodControls, grid).apply {
+            addClassName("statement-main-content")
+            setPadding(false)
+            setSpacing(true)
+            setFlexGrow(1.0, grid)
+        }
+        val content = HorizontalLayout(filterSidebar, statementContent).apply {
+            addClassName("statement-content-layout")
+            setWidthFull()
+            setAlignItems(FlexComponent.Alignment.START)
+        }
+        add(actions, content)
         refreshGrid()
     }
 
@@ -157,8 +153,11 @@ class StatementView(
     private fun refreshGrid() {
         val statements = service.findAll()
         periodFilter.updateOptions(statements)
-        val selectedAccountIds = accountFilter.value.mapNotNull { it.id }.toSet()
-        val filteredStatements = statements.filterByCategory().filterByAccount(selectedAccountIds)
+        val selectedCategoryIds = filterSidebar.selectedCategoryIds()
+        val selectedAccountIds = filterSidebar.selectedAccountIds()
+        val filteredStatements = statements
+            .filterByCategory(selectedCategoryIds)
+            .filterByAccount(selectedAccountIds)
         grid.setItems(
             StatementGridRowFactory.create(
                 periodFilter.filter(filteredStatements),
@@ -168,10 +167,8 @@ class StatementView(
         )
     }
 
-    private fun List<Statement>.filterByCategory(): List<Statement> {
-        val selectedCategoryIds = categoryFilter.value.mapNotNull { it.id }.toMutableSet()
+    private fun List<Statement>.filterByCategory(selectedCategoryIds: Set<Long>): List<Statement> {
         if (selectedCategoryIds.isEmpty()) return this
-        addDescendantCategoryIds(selectedCategoryIds)
         return filter { statement ->
             statement.category?.id in selectedCategoryIds
         }
@@ -184,13 +181,4 @@ class StatementView(
         }
     }
 
-    private fun addDescendantCategoryIds(selectedCategoryIds: MutableSet<Long>) {
-        var foundDescendant: Boolean
-        do {
-            val descendantIds = categories
-                .filter { it.rootCategory?.id in selectedCategoryIds }
-                .mapNotNull { it.id }
-            foundDescendant = selectedCategoryIds.addAll(descendantIds)
-        } while (foundDescendant)
-    }
 }

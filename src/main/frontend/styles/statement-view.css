@@ -121,6 +121,87 @@ vaadin-details.statement-inline-editor-schedule-options vaadin-details-summary {
   max-width: 14rem;
 }
 
+.statement-content-layout {
+  align-items: flex-start;
+  gap: var(--vaadin-gap-l);
+}
+
+.statement-filter-sidebar {
+  box-sizing: border-box;
+  flex: 0 0 17rem;
+  gap: var(--vaadin-gap-m);
+  padding: 1rem;
+  border: 1px solid var(--vaadin-border-color-secondary);
+  border-radius: var(--vaadin-radius-m);
+  background: var(--vaadin-background-container);
+}
+
+.statement-filter-sidebar h3,
+.statement-filter-sidebar h4 {
+  margin: 0;
+}
+
+.statement-filter-sidebar h3 {
+  font-size: 1.125rem;
+}
+
+.statement-filter-sidebar h4 {
+  color: var(--vaadin-text-color-secondary);
+  font-size: 0.875rem;
+}
+
+.statement-filter-sidebar vaadin-checkbox-group {
+  width: 100%;
+}
+
+.statement-category-tree {
+  gap: var(--vaadin-gap-xs);
+  max-height: 34rem;
+  overflow: auto;
+}
+
+.statement-category-row {
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.statement-category-row vaadin-checkbox {
+  flex: 0 0 auto;
+}
+
+.statement-category-row vaadin-details {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.statement-category-row vaadin-details::part(content) {
+  padding: 0;
+}
+
+.statement-category-children {
+  margin-inline-start: 0.75rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 1px solid var(--vaadin-border-color-secondary);
+}
+
+.statement-period-controls {
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--vaadin-border-color-secondary);
+  border-radius: var(--vaadin-radius-m);
+  background: var(--vaadin-background-container);
+}
+
+.statement-period-controls vaadin-checkbox {
+  margin-inline-start: auto;
+}
+
+.statement-main-content {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .statement-inline-editor-primary-row > vaadin-date-picker,
 .statement-inline-editor-primary-row > vaadin-big-decimal-field {
   flex: 0 0 12rem;
@@ -143,6 +224,23 @@ vaadin-details.statement-inline-editor-schedule-options vaadin-details-summary {
 }
 
 @media (max-width: 800px) {
+  .statement-content-layout {
+    flex-direction: column;
+  }
+
+  .statement-filter-sidebar {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .statement-category-tree {
+    max-height: 18rem;
+  }
+
+  .statement-period-controls vaadin-checkbox {
+    margin-inline-start: 0;
+  }
+
   .statement-inline-editor {
     padding: 0.5rem;
     gap: 0.75rem;

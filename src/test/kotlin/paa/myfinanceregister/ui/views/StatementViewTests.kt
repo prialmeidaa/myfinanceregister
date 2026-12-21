@@ -23,7 +23,6 @@ import paa.myfinanceregister.domain.model.Account
 import paa.myfinanceregister.domain.model.Category
 import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.domain.model.StatementKind
-import paa.myfinanceregister.domain.repository.AccountRepository
 import paa.myfinanceregister.domain.repository.StatementRepository
 import paa.myfinanceregister.services.AccountService
 import paa.myfinanceregister.services.CategoryService
@@ -460,8 +459,7 @@ class StatementViewTests {
         Mockito.`when`(categoryService.findAll()).thenReturn(categories)
         Mockito.`when`(accountService.findAll()).thenReturn(accounts)
         val statementRepository = Mockito.mock(StatementRepository::class.java)
-        val accountRepository = Mockito.mock(AccountRepository::class.java)
-        val homeSummaryService = HomeSummaryService(statementRepository, accountRepository)
+        val homeSummaryService = HomeSummaryService(statementRepository)
         return StatementView(service, categoryService, accountService, homeSummaryService)
     }
 

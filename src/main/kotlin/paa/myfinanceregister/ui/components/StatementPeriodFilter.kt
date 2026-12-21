@@ -1,6 +1,7 @@
 package paa.myfinanceregister.ui.components
 
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
+import com.vaadin.flow.component.combobox.MultiSelectComboBox.AutoExpandMode
 import com.vaadin.flow.component.html.Span
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import com.vaadin.flow.data.renderer.ComponentRenderer
@@ -17,16 +18,22 @@ class StatementPeriodFilter(
         placeholder = "All years"
         setItemLabelGenerator { it.toString() }
         setClearButtonVisible(true)
+        setWidth(FILTER_WIDTH)
+        setMaxWidth(FILTER_MAX_WIDTH)
+        setAutoExpand(AutoExpandMode.BOTH)
     }
     internal val monthRenderer = ComponentRenderer<Span, Int> { month ->
-        Span(Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH))
+        Span(monthLabel(month))
     }
     internal val monthFilter = MultiSelectComboBox<Int>("Month").apply {
         placeholder = "All months"
         setItems(MONTHS)
-        setItemLabelGenerator { it.toString() }
+        setItemLabelGenerator { month -> monthLabel(month) }
         setRenderer(monthRenderer)
         setClearButtonVisible(true)
+        setWidth(FILTER_WIDTH)
+        setMaxWidth(FILTER_MAX_WIDTH)
+        setAutoExpand(AutoExpandMode.BOTH)
     }
     private var updatingOptions = false
 
@@ -66,7 +73,12 @@ class StatementPeriodFilter(
         }
     }
 
+    private fun monthLabel(month: Int): String =
+        Month.of(month).getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+
     private companion object {
+        const val FILTER_WIDTH = "22rem"
+        const val FILTER_MAX_WIDTH = "100%"
         val MONTHS = (1..12).toList()
     }
 }

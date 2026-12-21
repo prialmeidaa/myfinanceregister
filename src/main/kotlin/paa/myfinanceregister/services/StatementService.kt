@@ -27,6 +27,13 @@ class StatementService(
     }
 
     @Transactional
+    fun consolidate(id: Long): Statement {
+        val statement = loadStatement(id)
+        statement.consolidated = true
+        return repository.save(statement)
+    }
+
+    @Transactional
     fun delete(id: Long) {
         repository.delete(loadStatement(id))
     }

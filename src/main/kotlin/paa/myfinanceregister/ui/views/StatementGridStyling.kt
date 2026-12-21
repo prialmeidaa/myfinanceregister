@@ -2,8 +2,12 @@ package paa.myfinanceregister.ui.views
 
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.button.ButtonVariant
+import com.vaadin.flow.component.Component
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.grid.Grid
+import com.vaadin.flow.component.icon.Icon
 import com.vaadin.flow.component.icon.VaadinIcon
+import com.vaadin.flow.component.orderedlayout.FlexComponent
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import paa.myfinanceregister.domain.model.Statement
 
@@ -11,10 +15,11 @@ internal object StatementGridStyling {
     fun configure(
         grid: Grid<StatementGridRow>,
         onEdit: (StatementGridRow) -> Unit,
-        onDelete: (Statement) -> Unit
+        onDelete: (Statement) -> Unit,
+        onConsolidate: (Statement) -> Boolean
     ) {
         grid.addComponentColumn { row ->
-            if (row.statement == null) HorizontalLayout() else actionButtons(row, onEdit, onDelete)
+            actionButtons(row, onEdit, onDelete, onConsolidate)
         }.addTotalPart().setHeader("Actions").setKey("actions")
             .setWidth(ACTIONS_COLUMN_WIDTH).setFlexGrow(0)
         grid.addColumn(StatementGridRow::date).addTotalPart()
@@ -31,11 +36,6 @@ internal object StatementGridStyling {
             .setWidth(AMOUNT_COLUMN_WIDTH)
             .setFlexGrow(0)
             .setPartNameGenerator(::amountCellParts)
-        grid.addColumn(::statusText)
-            .setHeader("Status")
-            .setWidth(STATUS_COLUMN_WIDTH)
-            .setFlexGrow(0)
-            .setPartNameGenerator(::statusCellParts)
         grid.setPartNameGenerator(::rowParts)
         grid.setSizeFull()
     }
@@ -43,11 +43,47 @@ internal object StatementGridStyling {
     private fun actionButtons(
         row: StatementGridRow,
         onEdit: (StatementGridRow) -> Unit,
-        onDelete: (Statement) -> Unit
+        onDelete: (Statement) -> Unit,
+        onConsolidate: (Statement) -> Boolean
     ): HorizontalLayout {
-        val statement = requireNotNull(row.statement)
+        val target = row.consolidationTarget ?: return HorizontalLayout()
+        val components = mutableListOf<Component>(consolidationControl(row, target, onConsolidate))
+        row.statement?.let { components.addAll(statementButtons(row, it, onEdit, onDelete)) }
+        return HorizontalLayout(*components.toTypedArray()).apply {
+            setSpacing(false)
+            setAlignItems(FlexComponent.Alignment.CENTER)
+        }
+    }
+
+    private fun consolidationControl(
+        row: StatementGridRow,
+        statement: Statement,
+        onConsolidate: (Statement) -> Boolean
+    ): Component {
+        if (row.consolidated) {
+            return VaadinIcon.CHECK.create().apply {
+                setSize(ACTION_ICON_SIZE)
+                element.setAttribute("aria-label", "Consolidated: ${statement.description}")
+                style.set("color", "var(--aura-green-text)")
+            }
+        }
+        return Checkbox().apply {
+            setAriaLabel("Mark ${statement.description} as consolidated")
+            setTooltipText("Mark as consolidated")
+            addValueChangeListener { event ->
+                if (event.value && !onConsolidate(statement)) value = false
+            }
+        }
+    }
+
+    private fun statementButtons(
+        row: StatementGridRow,
+        statement: Statement,
+        onEdit: (StatementGridRow) -> Unit,
+        onDelete: (Statement) -> Unit
+    ): List<Button> {
         val description = statement.description
-        return HorizontalLayout(
+        return listOf(
             Button(VaadinIcon.PENCIL.create().apply { setSize(ACTION_ICON_SIZE) }) { onEdit(row) }
                 .apply {
                     setAriaLabel("Edit $description")
@@ -60,7 +96,7 @@ internal object StatementGridStyling {
                     setTooltipText("Delete $description")
                     addThemeVariants(ButtonVariant.TERTIARY, ButtonVariant.SMALL)
                 }
-        ).apply { setSpacing(false) }
+        )
     }
 
     fun amountCellParts(row: StatementGridRow): String {
@@ -72,7 +108,7 @@ internal object StatementGridStyling {
         return listOfNotNull(
             totalCellPart(row),
             amountPart,
-            consolidatedCellPart(row)
+            transactionStateCellPart(row)
         ).joinToString(" ")
     }
 
@@ -80,29 +116,20 @@ internal object StatementGridStyling {
         listOfNotNull(
             totalCellPart(row),
             if (row.totalType == StatementTotalType.DAILY) "statement-total-label" else null,
-            consolidatedCellPart(row)
-        ).joinToString(" ")
-
-    fun statusText(row: StatementGridRow): String =
-        if (row.statement == null) "" else if (row.consolidated) "Consolidated" else "Pending"
-
-    fun statusCellParts(row: StatementGridRow): String =
-        listOfNotNull(
-            totalCellPart(row),
-            if (row.statement == null) null
-            else if (row.consolidated) "statement-consolidated-status"
-            else "statement-pending-status"
+            transactionStateCellPart(row)
         ).joinToString(" ")
 
     fun rowParts(row: StatementGridRow): String? =
-        if (row.statement != null && row.consolidated) "statement-consolidated" else null
+        transactionStateCellPart(row)
 
-    private fun consolidatedCellPart(row: StatementGridRow): String? =
-        if (row.consolidated) "statement-consolidated" else null
+    private fun transactionStateCellPart(row: StatementGridRow): String? {
+        if (row.totalType != null) return null
+        return if (row.consolidated) "statement-consolidated" else "statement-pending"
+    }
 
     private fun Grid.Column<StatementGridRow>.addTotalPart(): Grid.Column<StatementGridRow> =
         setPartNameGenerator { row ->
-            listOfNotNull(totalCellPart(row), consolidatedCellPart(row)).joinToString(" ")
+            listOfNotNull(totalCellPart(row), transactionStateCellPart(row)).joinToString(" ")
                 .ifEmpty { null }
         }
 
@@ -113,8 +140,7 @@ internal object StatementGridStyling {
         }
 
     private const val ACTION_ICON_SIZE = "14px"
-    private const val ACTIONS_COLUMN_WIDTH = "100px"
+    private const val ACTIONS_COLUMN_WIDTH = "140px"
     private const val DATE_COLUMN_WIDTH = "120px"
     private const val AMOUNT_COLUMN_WIDTH = "140px"
-    private const val STATUS_COLUMN_WIDTH = "120px"
 }

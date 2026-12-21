@@ -45,5 +45,7 @@ class StatementGridRowTests {
 
         assertThat(rows.filter { it.totalType == null }.map { it.consolidated })
             .containsExactly(true, true)
+        assertThat(rows.filter { it.totalType == null }.map { it.consolidationTarget })
+            .containsExactly(transfer, transfer)
     }
 }

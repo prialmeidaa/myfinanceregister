@@ -19,7 +19,8 @@ internal class StatementFinancialFields(
     categories: List<Category>,
     accounts: List<Account>,
     statement: Statement?,
-    private val includeSelectionFields: Boolean = false
+    private val includeSelectionFields: Boolean = false,
+    defaultAccountId: Long? = null
 ) : VerticalLayout() {
     internal val kindField = RadioButtonGroup<StatementKind>().apply {
         label = ""
@@ -47,6 +48,7 @@ internal class StatementFinancialFields(
         setItemLabelGenerator { it.description }
         setItems(accounts)
         value = accounts.firstOrNull { it.id == statement?.account?.id }
+            ?: accounts.firstOrNull { it.id == defaultAccountId }
     }
     internal val destinationAccountField = ComboBox<Account>("Destination account").apply {
         isRequired = true

@@ -1,5 +1,6 @@
 package paa.myfinanceregister.ui.components
 
+import com.vaadin.flow.component.combobox.MultiSelectComboBox.AutoExpandMode
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import paa.myfinanceregister.domain.model.Account
@@ -50,16 +51,20 @@ class StatementPeriodFilterTests {
     }
 
     @Test
-    fun monthOptionsUseNamesAndSelectionsUseNumericValues() {
+    fun selectedValuesUseReadableLabelsAndRemainVisibleAsChips() {
         val filter = StatementPeriodFilter {}
         filter.monthFilter.value = setOf(1, 2)
         filter.yearFilter.value = setOf(2026)
 
         assertThat(filter.monthRenderer.createComponent(1).text).isEqualTo("January")
         assertThat(filter.monthRenderer.createComponent(2).text).isEqualTo("February")
-        assertThat(filter.monthFilter.itemLabelGenerator.apply(1)).isEqualTo("1")
-        assertThat(filter.monthFilter.itemLabelGenerator.apply(2)).isEqualTo("2")
+        assertThat(filter.monthFilter.itemLabelGenerator.apply(1)).isEqualTo("January")
+        assertThat(filter.monthFilter.itemLabelGenerator.apply(2)).isEqualTo("February")
         assertThat(filter.yearFilter.itemLabelGenerator.apply(2026)).isEqualTo("2026")
+        assertThat(filter.monthFilter.autoExpand).isEqualTo(AutoExpandMode.BOTH)
+        assertThat(filter.yearFilter.autoExpand).isEqualTo(AutoExpandMode.BOTH)
+        assertThat(filter.monthFilter.width).isEqualTo("22rem")
+        assertThat(filter.yearFilter.width).isEqualTo("22rem")
         assertThat(filter.monthFilter.value).containsExactlyInAnyOrder(1, 2)
         assertThat(filter.yearFilter.value).containsExactly(2026)
     }

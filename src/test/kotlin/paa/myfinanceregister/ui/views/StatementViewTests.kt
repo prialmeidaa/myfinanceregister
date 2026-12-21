@@ -5,8 +5,12 @@ import com.vaadin.flow.component.dependency.CssImport
 import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.checkbox.Checkbox
+import com.vaadin.flow.component.combobox.ComboBox
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
+import com.vaadin.flow.component.Component
+import com.vaadin.flow.component.html.H4
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
+import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.data.provider.Query
 import com.vaadin.flow.data.renderer.ComponentRenderer
 import com.vaadin.flow.router.PageTitle
@@ -19,15 +23,20 @@ import paa.myfinanceregister.domain.model.Account
 import paa.myfinanceregister.domain.model.Category
 import paa.myfinanceregister.domain.model.Statement
 import paa.myfinanceregister.domain.model.StatementKind
+import paa.myfinanceregister.domain.repository.AccountRepository
+import paa.myfinanceregister.domain.repository.StatementRepository
 import paa.myfinanceregister.services.AccountService
 import paa.myfinanceregister.services.CategoryService
+import paa.myfinanceregister.services.HomeSummaryService
 import paa.myfinanceregister.services.StatementService
 import paa.myfinanceregister.ui.components.StatementPeriodFilter
 import paa.myfinanceregister.ui.components.ViewTitle
 import paa.myfinanceregister.ui.layout.MainLayout
 import java.math.BigDecimal
+import java.text.NumberFormat
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 
 class StatementViewTests {
     @Test
@@ -36,7 +45,11 @@ class StatementViewTests {
         val rows = view.children.toList().filterIsInstance<HorizontalLayout>()
         val actions = rows[0]
         val actionComponents = actions.children.toList()
-        val filterComponents = rows[1].children.toList()
+        val contentComponents = rows[1].children.toList()
+        val sidebar = contentComponents.filterIsInstance<StatementFilterSidebar>().single()
+        val mainContent = contentComponents.filterIsInstance<VerticalLayout>()
+            .single { layout -> layout.children.toList().any { it is Grid<*> } }
+        val periodControls = mainContent.children.toList().filterIsInstance<HorizontalLayout>().single()
 
         assertThat(actions.width).isEqualTo("100%")
         assertThat(actionComponents.first()).isInstanceOf(ViewTitle::class.java)
@@ -44,19 +57,19 @@ class StatementViewTests {
         assertThat(actionComponents.last()).isInstanceOf(Button::class.java)
         assertThat((actionComponents.last() as Button).text).isEqualTo("New statement")
         assertThat(actions.getFlexGrow(actionComponents.first())).isEqualTo(1.0)
-        assertThat(filterComponents.filterIsInstance<StatementPeriodFilter>()).hasSize(1)
-        val periodFilters = filterComponents.filterIsInstance<StatementPeriodFilter>().single()
+        assertThat(sidebar.hasClassName("statement-filter-sidebar")).isTrue()
+        assertThat(sidebar.categoryFilter.hasClassName("statement-category-tree")).isTrue()
+        val periodFilters = periodControls.children.toList()
+            .filterIsInstance<StatementPeriodFilter>().single()
             .children.toList().filterIsInstance<MultiSelectComboBox<*>>().map { it.label }
         assertThat(periodFilters).containsExactly("Year", "Month")
-        assertThat(filterComponents.filterIsInstance<MultiSelectComboBox<*>>().map { it.label })
-            .containsExactly("Category", "Account")
-        assertThat(filterComponents.filterIsInstance<Checkbox>().single().label)
+        assertThat(sidebar.children.toList().filterIsInstance<H4>().map { it.text })
+            .containsExactly("Accounts", "Categories")
+        val previousBalance = periodControls.children.toList()
+            .filterIsInstance<Checkbox>().single()
+        assertThat(previousBalance.label)
             .isEqualTo("Include previous balance")
-        assertThat(filterComponents.filterIsInstance<Checkbox>().single().value).isTrue()
-        assertThat(filterComponents.filterIsInstance<Checkbox>().single().style.get("align-self"))
-            .isEqualTo("flex-end")
-        assertThat(filterComponents.filterIsInstance<Checkbox>().single().style.get("margin-bottom"))
-            .isEqualTo("8px")
+        assertThat(previousBalance.value).isTrue()
     }
 
     @Test
@@ -72,7 +85,7 @@ class StatementViewTests {
         val route = StatementView::class.java.getAnnotation(Route::class.java)
         val title = StatementView::class.java.getAnnotation(PageTitle::class.java)
         val cssImports = StatementView::class.java.getAnnotationsByType(CssImport::class.java)
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val grid = grid(view)
 
         assertThat(route.value).isEqualTo("statement")
         assertThat(route.layout.java).isEqualTo(MainLayout::class.java)
@@ -93,27 +106,34 @@ class StatementViewTests {
         val income = Category(4, "Income")
         val transport = Category(5, "Transport")
         val statements = listOf(
-            statement(currentMonth.atDay(5), "Groceries", category = food),
-            statement(currentMonth.atDay(6), "Fresh food", category = freshFood),
-            statement(currentMonth.atDay(7), "Salary", category = income),
-            statement(currentMonth.atDay(8), "Bus", category = transport)
+            statement(currentMonth.atDay(5), "Food", category = food),
+            statement(currentMonth.atDay(6), "Groceries", category = groceries),
+            statement(currentMonth.atDay(7), "Fresh food", category = freshFood),
+            statement(currentMonth.atDay(8), "Salary", category = income),
+            statement(currentMonth.atDay(9), "Bus", category = transport)
         )
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(statements)
         val view = createView(service, categories = listOf(food, groceries, freshFood, income, transport))
-        val filter = view.children.toList().flatMap { it.children.toList() }
-            .filterIsInstance<MultiSelectComboBox<*>>().single { it.label == "Category" }
+        val filter = filterSidebar(view).categoryFilter
 
-        assertThat(filter.value).isEmpty()
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        assertThat(filter.selectedCategoryIds()).isEmpty()
+        val grid = grid(view)
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactlyElementsOf(statements)
 
-        @Suppress("UNCHECKED_CAST")
-        (filter as MultiSelectComboBox<Category>).value = setOf(food, income)
+        filter.checkboxFor(requireNotNull(food.id)).value = true
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactly(statements[0], statements[1], statements[2])
+
+        filter.checkboxFor(requireNotNull(freshFood.id)).value = false
+
+        assertThat(filter.selectedCategoryIds())
+            .containsExactlyInAnyOrder(food.id, groceries.id)
+        assertThat(filter.checkboxFor(requireNotNull(food.id)).isIndeterminate).isTrue()
+        assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
+            .containsExactly(statements[0], statements[1])
     }
 
     @Test
@@ -130,19 +150,75 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(listOf(transfer, other))
         val view = createView(service, accounts = listOf(checking, savings, otherAccount))
-        val filter = view.children.toList().flatMap { it.children.toList() }
-            .filterIsInstance<MultiSelectComboBox<*>>().single { it.label == "Account" }
+        val filter = filterSidebar(view).accountFilter
 
-        assertThat(filter.value).isEmpty()
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        assertThat(filter.selectedAccountIds()).isEmpty()
+        val grid = grid(view)
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactlyElementsOf(listOf(transfer, other))
 
-        @Suppress("UNCHECKED_CAST")
-        (filter as MultiSelectComboBox<Account>).value = setOf(savings, otherAccount)
+        filter.checkboxFor(requireNotNull(savings.id)).value = true
+        filter.checkboxFor(requireNotNull(otherAccount.id)).value = true
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactly(transfer, other)
+    }
+
+    @Test
+    fun newStatementPrefillsAccountWhenExactlyOneAccountIsFiltered() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val view = createView(Mockito.mock(StatementService::class.java), accounts = listOf(checking, savings))
+        filterSidebar(view).accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
+
+        val dialog = view.createFormDialog()
+        val accountField = dialog.walkChildren().filterIsInstance<ComboBox<Account>>()
+            .single { it.label == "Account" }
+
+        assertThat(accountField.value).isSameAs(savings)
+    }
+
+    @Test
+    fun newStatementDoesNotPrefillAccountWhenMultipleAccountsAreFiltered() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val view = createView(Mockito.mock(StatementService::class.java), accounts = listOf(checking, savings))
+        val accountFilter = filterSidebar(view).accountFilter
+        accountFilter.checkboxFor(requireNotNull(checking.id)).value = true
+        accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
+
+        val dialog = view.createFormDialog()
+        val accountField = dialog.walkChildren().filterIsInstance<ComboBox<Account>>()
+            .single { it.label == "Account" }
+
+        assertThat(accountField.value).isNull()
+    }
+
+    @Test
+    fun accountFilterShowsBalanceThroughTodayIncludingPreviousStatements() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val today = LocalDate.now()
+        val transfer = statement(today, "Transfer", "40.00", account = checking).apply {
+            kind = StatementKind.TRANSFER
+            destinationAccount = savings
+        }
+        val statements = listOf(
+            statement(today.minusDays(2), "Income", "100.00", account = checking)
+                .apply { kind = StatementKind.INCOME },
+            statement(today.minusDays(1), "Expense", "-25.00", account = checking)
+                .apply { kind = StatementKind.EXPENSE },
+            transfer,
+            statement(today.plusDays(1), "Future", "500.00", account = checking)
+                .apply { kind = StatementKind.INCOME }
+        )
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(statements)
+        val accountFilter = filterSidebar(createView(service, accounts = listOf(checking, savings)))
+            .accountFilter
+
+        assertThat(accountFilter.balanceLabelFor(1).text).isEqualTo(formatCurrency(BigDecimal("35.00")))
+        assertThat(accountFilter.balanceLabelFor(2).text).isEqualTo(formatCurrency(BigDecimal("40.00")))
     }
 
     @Test
@@ -156,14 +232,11 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(listOf(transfer))
         val view = createView(service, accounts = listOf(checking, savings))
-        val accountFilter = view.children.toList().flatMap { it.children.toList() }
-            .filterIsInstance<MultiSelectComboBox<*>>().single { it.label == "Account" }
+        val accountFilter = filterSidebar(view).accountFilter
 
-        @Suppress("UNCHECKED_CAST")
-        (accountFilter as MultiSelectComboBox<Account>).value = setOf(savings)
+        accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
 
-        val rows = view.children.toList().filterIsInstance<Grid<StatementGridRow>>()
-            .single().dataProvider.fetch(Query()).toList()
+        val rows = grid(view).dataProvider.fetch(Query()).toList()
         assertThat(rows.filter { it.totalType == null }.map { it.account }).containsExactly("Savings")
         assertThat(rows.single { it.totalType == StatementTotalType.DAILY }.amount)
             .isEqualByComparingTo("50.00")
@@ -179,13 +252,10 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(statements)
         val view = createView(service)
-        val periodFilter = view.children.toList()
-            .flatMap { it.children.toList() }
-            .filterIsInstance<StatementPeriodFilter>()
-            .single()
+        val periodFilter = view.walkChildren().filterIsInstance<StatementPeriodFilter>().single()
         periodFilter.yearFilter.value = setOf(2026)
         periodFilter.monthFilter.value = setOf(10, 8)
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val grid = grid(view)
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactly(statements[2], statements[0])
@@ -228,19 +298,12 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(statements)
         val view = createView(service, categories = listOf(otherCategory, salaryCategory), accounts = listOf(checking, otherAccount))
-        val filters = view.children.toList().flatMap { it.children.toList() }
-        val categoryFilter = filters.filterIsInstance<MultiSelectComboBox<*>>()
-            .single { it.label == "Category" }
-        val accountFilter = filters.filterIsInstance<MultiSelectComboBox<*>>()
-            .single { it.label == "Account" }
-        val previousBalance = filters.filterIsInstance<Checkbox>().single()
-
-        @Suppress("UNCHECKED_CAST")
-        (categoryFilter as MultiSelectComboBox<Category>).value = setOf(salaryCategory)
-        @Suppress("UNCHECKED_CAST")
-        (accountFilter as MultiSelectComboBox<Account>).value = setOf(checking)
-
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val filterSidebar = filterSidebar(view)
+        filterSidebar.categoryFilter.checkboxFor(requireNotNull(salaryCategory.id)).value = true
+        filterSidebar.accountFilter.checkboxFor(requireNotNull(checking.id)).value = true
+        val previousBalance = view.walkChildren().filterIsInstance<Checkbox>()
+            .single { it.label == "Include previous balance" }
+        val grid = grid(view)
         val dailyBalance = {
             grid.dataProvider.fetch(Query()).toList()
                 .single { it.totalType == StatementTotalType.DAILY }.amount
@@ -262,9 +325,7 @@ class StatementViewTests {
         )
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(statements)
-        val grid = createView(service).children.toList()
-            .filterIsInstance<Grid<StatementGridRow>>()
-            .single()
+        val grid = grid(createView(service))
         val rows = grid.dataProvider.fetch(Query()).toList()
 
         val totalRows = rows.filter { it.totalType != null }
@@ -304,7 +365,7 @@ class StatementViewTests {
         val statement = statement(YearMonth.now().atDay(5), "Purchase")
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(listOf(statement))
-        val grid = createView(service).children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val grid = grid(createView(service))
         val row = grid.dataProvider.fetch(Query()).toList().first { it.statement != null }
         val renderer = grid.columns.first().renderer as ComponentRenderer<HorizontalLayout, StatementGridRow>
         val editButton = renderer.createComponent(row).children.toList().filterIsInstance<Button>().first()
@@ -314,6 +375,30 @@ class StatementViewTests {
 
         editButton.click()
         assertThat(grid.isDetailsVisible(row)).isFalse()
+    }
+
+    @Test
+    fun consolidationCheckboxSavesImmediatelyAndRefreshesTheGrid() {
+        val statement = statement(YearMonth.now().atDay(5), "Purchase").apply { id = 1 }
+        val service = Mockito.mock(StatementService::class.java)
+        Mockito.`when`(service.findAll()).thenReturn(listOf(statement))
+        Mockito.`when`(service.consolidate(1)).thenAnswer {
+            statement.consolidated = true
+            statement
+        }
+        val grid = grid(createView(service))
+        val row = grid.dataProvider.fetch(Query()).toList().first { it.totalType == null }
+        val renderer = grid.columns.first().renderer as ComponentRenderer<HorizontalLayout, StatementGridRow>
+        val checkbox = renderer.createComponent(row).children.toList()
+            .filterIsInstance<Checkbox>().single()
+
+        Mockito.mockStatic(Notification::class.java).use {
+            checkbox.value = true
+
+            Mockito.verify(service).consolidate(1)
+            assertThat(grid.dataProvider.fetch(Query()).toList().first { it.totalType == null }.consolidated)
+                .isTrue()
+        }
     }
 
     @Test
@@ -348,7 +433,7 @@ class StatementViewTests {
         val service = Mockito.mock(StatementService::class.java)
         Mockito.`when`(service.findAll()).thenReturn(listOf(statement), emptyList())
         val view = createView(service)
-        val grid = view.children.toList().filterIsInstance<Grid<StatementGridRow>>().single()
+        val grid = grid(view)
 
         Mockito.mockStatic(Notification::class.java).use { notifications ->
             view.deleteStatement(statement)
@@ -368,14 +453,29 @@ class StatementViewTests {
     private fun createView(
         service: StatementService,
         categories: List<Category> = emptyList(),
-        accounts: List<Account> = emptyList()
+        accounts: List<Account> = listOf(Account(1, "Checking"))
     ): StatementView {
         val categoryService = Mockito.mock(CategoryService::class.java)
         val accountService = Mockito.mock(AccountService::class.java)
         Mockito.`when`(categoryService.findAll()).thenReturn(categories)
         Mockito.`when`(accountService.findAll()).thenReturn(accounts)
-        return StatementView(service, categoryService, accountService)
+        val statementRepository = Mockito.mock(StatementRepository::class.java)
+        val accountRepository = Mockito.mock(AccountRepository::class.java)
+        val homeSummaryService = HomeSummaryService(statementRepository, accountRepository)
+        return StatementView(service, categoryService, accountService, homeSummaryService)
     }
+
+    private fun formatCurrency(amount: BigDecimal): String =
+        NumberFormat.getCurrencyInstance(Locale.forLanguageTag("pt-BR")).format(amount)
+
+    private fun filterSidebar(view: StatementView): StatementFilterSidebar =
+        view.walkChildren().filterIsInstance<StatementFilterSidebar>().single()
+
+    private fun grid(view: StatementView): Grid<StatementGridRow> =
+        view.walkChildren().filterIsInstance<Grid<StatementGridRow>>().single()
+
+    private fun Component.walkChildren(): List<Component> =
+        listOf(this) + children.toList().flatMap { it.walkChildren() }
 
     private fun statement(
         date: LocalDate,

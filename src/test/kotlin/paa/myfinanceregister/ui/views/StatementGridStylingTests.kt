@@ -1,9 +1,11 @@
 package paa.myfinanceregister.ui.views
 
 import com.vaadin.flow.component.button.Button
+import com.vaadin.flow.component.checkbox.Checkbox
 import com.vaadin.flow.component.grid.Grid
 import com.vaadin.flow.component.icon.Icon
 import com.vaadin.flow.component.icon.VaadinIcon
+import com.vaadin.flow.component.orderedlayout.FlexComponent
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout
 import com.vaadin.flow.data.renderer.ComponentRenderer
 import org.assertj.core.api.Assertions.assertThat
@@ -19,11 +21,11 @@ class StatementGridStylingTests {
     fun actionsDateAndAmountColumnsHaveFixedWidths() {
         val grid = Grid<StatementGridRow>()
 
-        StatementGridStyling.configure(grid, {}, {})
+        StatementGridStyling.configure(grid, {}, {}, { true })
 
         val columnsByHeader = grid.columns.associateBy { it.headerText }
 
-        assertThat(columnsByHeader["Actions"]?.width).isEqualTo("100px")
+        assertThat(columnsByHeader["Actions"]?.width).isEqualTo("140px")
         assertThat(columnsByHeader["Actions"]?.flexGrow).isZero()
         assertThat(columnsByHeader["Date"]?.width).isEqualTo("120px")
         assertThat(columnsByHeader["Date"]?.flexGrow).isZero()
@@ -32,8 +34,9 @@ class StatementGridStylingTests {
     }
 
     @Test
-    fun consolidatedRowsAndStatusGetDistinctPartsAndText() {
+    fun consolidatedRowsShowGreenCheckInTheActionsColumn() {
         val consolidated = Statement(
+            id = 1,
             date = LocalDate.of(2026, 10, 5),
             description = "Lunch",
             account = Account(1, "Checking"),
@@ -46,10 +49,32 @@ class StatementGridStylingTests {
             consolidated = true
         )
 
-        assertThat(StatementGridStyling.statusText(row)).isEqualTo("Consolidated")
-        assertThat(StatementGridStyling.statusCellParts(row))
-            .isEqualTo("statement-consolidated-status")
         assertThat(StatementGridStyling.rowParts(row)).isEqualTo("statement-consolidated")
+
+        val grid = Grid<StatementGridRow>()
+        StatementGridStyling.configure(grid, {}, {}, { true })
+        val renderer = grid.columns.first().renderer as ComponentRenderer<HorizontalLayout, StatementGridRow>
+        val layout = renderer.createComponent(row)
+        val controls = layout.children.toList()
+
+        val checkIcon = controls.filterIsInstance<Icon>().single()
+
+        assertThat(checkIcon.icon).isEqualTo(VaadinIcon.CHECK.create().icon)
+        assertThat(checkIcon.element.getAttribute("aria-label")).isEqualTo("Consolidated: Lunch")
+        assertThat(checkIcon.element.style.get("color")).isEqualTo("var(--aura-green-text)")
+        assertThat(layout.alignItems).isEqualTo(FlexComponent.Alignment.CENTER)
+    }
+
+    @Test
+    fun pendingTransactionsUsePendingStylePartsWithoutChangingDailyTotals() {
+        val pendingRow = StatementGridRow("", "", "", "", BigDecimal.TEN)
+        val dailyTotal = pendingRow.copy(totalType = StatementTotalType.DAILY)
+
+        assertThat(StatementGridStyling.rowParts(pendingRow)).isEqualTo("statement-pending")
+        assertThat(StatementGridStyling.accountCellParts(pendingRow)).isEqualTo("statement-pending")
+        assertThat(StatementGridStyling.amountCellParts(pendingRow))
+            .contains("statement-pending")
+        assertThat(StatementGridStyling.rowParts(dailyTotal)).isNull()
     }
 
     @Test
@@ -67,7 +92,8 @@ class StatementGridStylingTests {
         StatementGridStyling.configure(
             grid,
             { invokedActions.add("edit") },
-            { invokedActions.add("delete") }
+            { invokedActions.add("delete") },
+            { invokedActions.add("consolidate"); true }
         )
 
         val actionsColumn = grid.columns.first()
@@ -75,9 +101,13 @@ class StatementGridStylingTests {
         val row = StatementGridRow("", "", "", "", BigDecimal.ZERO, statement)
         val layout = renderer.createComponent(row)
         val buttons = layout.children.toList().filterIsInstance<Button>()
+        val checkbox = layout.children.toList().filterIsInstance<Checkbox>().single()
 
         assertThat(actionsColumn.headerText).isEqualTo("Actions")
         assertThat(actionsColumn.key).isEqualTo("actions")
+        assertThat(checkbox.value).isFalse()
+        assertThat(checkbox.ariaLabel.orElse(""))
+            .isEqualTo("Mark Lunch as consolidated")
         assertThat(buttons).hasSize(2)
         assertThat(buttons.map { it.text }).containsExactly("", "")
         assertThat(buttons.map { it.ariaLabel.orElse("") }).containsExactly("Edit Lunch", "Delete Lunch")
@@ -89,7 +119,8 @@ class StatementGridStylingTests {
         assertThat(buttons.map { (it.icon as Icon).element.style.get("height") })
             .containsExactly("14px", "14px")
 
+        checkbox.value = true
         buttons.forEach(Button::click)
-        assertThat(invokedActions).containsExactly("edit", "delete")
+        assertThat(invokedActions).containsExactly("consolidate", "edit", "delete")
     }
 }

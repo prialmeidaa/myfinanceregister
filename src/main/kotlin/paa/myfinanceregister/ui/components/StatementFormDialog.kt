@@ -18,6 +18,7 @@ class StatementFormDialog(
     categories: List<Category>,
     accounts: List<Account>,
     statement: Statement?,
+    defaultAccountId: Long? = null,
     private val onSave: (Long?, StatementFormData) -> Boolean
 ) : Dialog() {
     private val dateField = DatePicker("Date").apply {
@@ -36,7 +37,8 @@ class StatementFormDialog(
         categories,
         if (statement == null) accounts.filter { it.active } else accounts,
         statement,
-        includeSelectionFields = true
+        includeSelectionFields = true,
+        defaultAccountId = defaultAccountId.takeIf { statement == null }
     )
     private val amountField = BigDecimalField("Amount").apply {
         locale = BRAZILIAN_LOCALE

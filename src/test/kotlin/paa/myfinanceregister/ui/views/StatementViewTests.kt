@@ -5,6 +5,7 @@ import com.vaadin.flow.component.dependency.CssImport
 import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.button.Button
 import com.vaadin.flow.component.checkbox.Checkbox
+import com.vaadin.flow.component.combobox.ComboBox
 import com.vaadin.flow.component.combobox.MultiSelectComboBox
 import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.html.H4
@@ -161,6 +162,36 @@ class StatementViewTests {
 
         assertThat(grid.dataProvider.fetch(Query()).toList().mapNotNull { it.statement })
             .containsExactly(transfer, other)
+    }
+
+    @Test
+    fun newStatementPrefillsAccountWhenExactlyOneAccountIsFiltered() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val view = createView(Mockito.mock(StatementService::class.java), accounts = listOf(checking, savings))
+        filterSidebar(view).accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
+
+        val dialog = view.createFormDialog()
+        val accountField = dialog.walkChildren().filterIsInstance<ComboBox<Account>>()
+            .single { it.label == "Account" }
+
+        assertThat(accountField.value).isSameAs(savings)
+    }
+
+    @Test
+    fun newStatementDoesNotPrefillAccountWhenMultipleAccountsAreFiltered() {
+        val checking = Account(1, "Checking")
+        val savings = Account(2, "Savings")
+        val view = createView(Mockito.mock(StatementService::class.java), accounts = listOf(checking, savings))
+        val accountFilter = filterSidebar(view).accountFilter
+        accountFilter.checkboxFor(requireNotNull(checking.id)).value = true
+        accountFilter.checkboxFor(requireNotNull(savings.id)).value = true
+
+        val dialog = view.createFormDialog()
+        val accountField = dialog.walkChildren().filterIsInstance<ComboBox<Account>>()
+            .single { it.label == "Account" }
+
+        assertThat(accountField.value).isNull()
     }
 
     @Test

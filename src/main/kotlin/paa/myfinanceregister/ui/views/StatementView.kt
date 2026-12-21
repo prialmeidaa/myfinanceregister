@@ -99,12 +99,18 @@ class StatementView(
     }
 
     private fun openForm(statement: Statement? = null) {
-        StatementFormDialog(
+        createFormDialog(statement).open()
+    }
+
+    internal fun createFormDialog(statement: Statement? = null): StatementFormDialog {
+        val selectedAccountId = filterSidebar.selectedAccountIds().singleOrNull()
+        return StatementFormDialog(
             categoryService.findAll(),
             accountService.findAll(),
             statement,
+            selectedAccountId,
             ::saveStatement
-        ).open()
+        )
     }
 
     private fun toggleInlineEditor(row: StatementGridRow) {

@@ -10,6 +10,8 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.web.SecurityFilterChain
 import paa.myfinanceregister.ui.views.LoginView
 
+private const val LOGIN_PATH = "/login"
+
 @Configuration
 @EnableWebSecurity
 @Profile("!dev")
@@ -21,7 +23,10 @@ class SecurityConfiguration {
             requests.requestMatchers("/images/**").permitAll()
         }
         http.with(VaadinSecurityConfigurer.vaadin()) { vaadin ->
-            vaadin.loginView(LoginView::class.java, "/login")
+            vaadin.loginView(LoginView::class.java, LOGIN_PATH)
+        }
+        http.logout { logout ->
+            logout.logoutSuccessUrl(LOGIN_PATH)
         }
         return http.build()
     }
